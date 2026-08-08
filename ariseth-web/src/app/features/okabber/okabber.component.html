@@ -158,14 +158,60 @@
             </div>
           </div>
 
-          <label for="task-duration">Czas trwania</label>
-          <select id="task-duration" formControlName="durationMinutes">
-            <option [ngValue]="30">30 min</option>
-            <option [ngValue]="60">1 godz.</option>
-            <option [ngValue]="90">1,5 godz.</option>
-            <option [ngValue]="120">2 godz.</option>
-            <option [ngValue]="180">3 godz.</option>
-          </select>
+          <label>Czas trwania</label>
+          <div class="duration-row">
+            <label for="task-duration-hours">
+              <span>Godziny</span>
+              <input
+                id="task-duration-hours"
+                type="number"
+                formControlName="durationHours"
+                min="0"
+                max="168"
+                inputmode="numeric"
+              >
+            </label>
+            <label for="task-duration-minutes">
+              <span>Minuty</span>
+              <input
+                id="task-duration-minutes"
+                type="number"
+                formControlName="durationMinutePart"
+                min="0"
+                max="59"
+                inputmode="numeric"
+              >
+            </label>
+          </div>
+          @if (taskForm.hasError('durationRequired') && (taskForm.controls.durationHours.touched || taskForm.controls.durationMinutePart.touched)) {
+            <span class="field-error">Czas trwania musi być dłuższy niż 0 minut.</span>
+          }
+
+          <div class="recurring-option">
+            <app-toggle-switch
+              formControlName="isRecurring"
+              label="Zadanie powtarzalne"
+              description="Włącz, aby oznaczyć zadanie jako cykliczne."
+            ></app-toggle-switch>
+          </div>
+
+          @if (taskForm.controls.isRecurring.value) {
+            <div class="recurrence-end">
+              <label for="recurrence-end-date">Powtarzaj do</label>
+              <input
+                id="recurrence-end-date"
+                type="date"
+                formControlName="recurrenceEndDate"
+                [min]="taskForm.controls.date.value"
+              >
+              @if (taskForm.hasError('recurrenceEndDateRequired') && taskForm.controls.recurrenceEndDate.touched) {
+                <span class="field-error">Wybierz datę końca powtarzania.</span>
+              }
+              @if (taskForm.hasError('recurrenceEndDateBeforeTask') && taskForm.controls.recurrenceEndDate.touched) {
+                <span class="field-error">Data końca nie może być wcześniejsza niż data zadania.</span>
+              }
+            </div>
+          }
 
           <footer>
             @if (editingTaskId()) {

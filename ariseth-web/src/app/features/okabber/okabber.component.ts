@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators
+} from '@angular/forms';
 import {
   LucideCalendarPlus,
   LucideChevronLeft,
@@ -10,6 +17,7 @@ import {
 import { LocalStorageService } from '../../common/local-storage.service';
 import { ContentPanelComponent } from '../../shared/content-panel/content-panel.component';
 import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
+import { ToggleSwitchComponent } from '../../shared/toggle-switch/toggle-switch.component';
 
 type PlannerView = 'week' | 'month' | 'year';
 
@@ -19,6 +27,8 @@ interface PlannerTask {
   date: string;
   startTime: string;
   durationMinutes: number;
+  isRecurring: boolean;
+  recurrenceEndDate?: string | null;
 }
 
 interface CalendarDay {
@@ -27,12 +37,34 @@ interface CalendarDay {
   inCurrentMonth: boolean;
 }
 
+function taskTimingValidator(control: AbstractControl): ValidationErrors | null {
+  const hours = Number(control.get('durationHours')?.value ?? 0);
+  const minutes = Number(control.get('durationMinutePart')?.value ?? 0);
+  const isRecurring = control.get('isRecurring')?.value === true;
+  const taskDate = control.get('date')?.value as string | undefined;
+  const recurrenceEndDate = control.get('recurrenceEndDate')?.value as string | undefined;
+  const errors: ValidationErrors = {};
+
+  if (hours * 60 + minutes <= 0) {
+    errors['durationRequired'] = true;
+  }
+
+  if (isRecurring && !recurrenceEndDate) {
+    errors['recurrenceEndDateRequired'] = true;
+  } else if (isRecurring && taskDate && recurrenceEndDate && recurrenceEndDate < taskDate) {
+    errors['recurrenceEndDateBeforeTask'] = true;
+  }
+
+  return Object.keys(errors).length > 0 ? errors : null;
+}
+
 @Component({
   selector: 'app-okabber',
   standalone: true,
   imports: [
     SidebarComponent,
     ContentPanelComponent,
+    ToggleSwitchComponent,
     ReactiveFormsModule,
     LucideCalendarPlus,
     LucideChevronLeft,
@@ -76,11 +108,17 @@ export class OkabberComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required]
     }),
-    durationMinutes: new FormControl(60, {
+    durationHours: new FormControl(1, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(15)]
-    })
-  });
+      validators: [Validators.required, Validators.min(0), Validators.max(168)]
+    }),
+    durationMinutePart: new FormControl(0, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(0), Validators.max(59)]
+    }),
+    isRecurring: new FormControl(false, { nonNullable: true }),
+    recurrenceEndDate: new FormControl('', { nonNullable: true })
+  }, { validators: taskTimingValidator });
 
   readonly weekDays = computed(() => {
     const start = this.startOfWeek(this.anchorDate());
@@ -182,7 +220,10 @@ export class OkabberComponent implements OnInit {
       title: '',
       date: this.formatDateKey(date),
       startTime,
-      durationMinutes: 60
+      durationHours: 1,
+      durationMinutePart: 0,
+      isRecurring: false,
+      recurrenceEndDate: ''
     });
     this.isEditorOpen.set(true);
   }
@@ -194,7 +235,10 @@ export class OkabberComponent implements OnInit {
       title: task.title,
       date: task.date,
       startTime: task.startTime,
-      durationMinutes: task.durationMinutes
+      durationHours: Math.floor(task.durationMinutes / 60),
+      durationMinutePart: task.durationMinutes % 60,
+      isRecurring: task.isRecurring ?? false,
+      recurrenceEndDate: task.recurrenceEndDate ?? ''
     });
     this.isEditorOpen.set(true);
   }
@@ -214,7 +258,12 @@ export class OkabberComponent implements OnInit {
     const editingId = this.editingTaskId();
     const task: PlannerTask = {
       id: editingId ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      ...formValue
+      title: formValue.title,
+      date: formValue.date,
+      startTime: formValue.startTime,
+      durationMinutes: formValue.durationHours * 60 + formValue.durationMinutePart,
+      isRecurring: formValue.isRecurring,
+      recurrenceEndDate: formValue.isRecurring ? formValue.recurrenceEndDate : null
     };
 
     this.tasks.update(tasks => editingId
