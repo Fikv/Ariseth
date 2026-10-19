@@ -2,10 +2,10 @@ databaseChangeLog:
   - changeSet:
       id: 2
       author: fikv
-      comment: day planning and tasks init
+      comment: taks table init
       changes:
         - createTable:
-            tableName: day_plans
+            tableName: tasks
             columns:
               - column:
                   name: id
