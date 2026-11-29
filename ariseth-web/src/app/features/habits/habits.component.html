@@ -1,0 +1,154 @@
+<app-page-header [crumb]="'habits.crumb' | t" [title]="'habits.title' | t" [searchPlaceholder]="'common.search' | t">
+  <button type="button" class="btn btn--primary btn--lg" (click)="openDraft()">
+    <svg lucidePlus size="18" strokeWidth="2"></svg>
+    <span>New habit</span>
+  </button>
+</app-page-header>
+
+<div class="page-body">
+  @if (draftOpen()) {
+    <form class="card card--pad newform" (submit)="$event.preventDefault(); addHabit()">
+      <input class="input" [(ngModel)]="draftTitle" name="title" placeholder="Habit title" required autocomplete="off" />
+      <div class="newform__actions" style="display:flex;gap:8px;margin-top:12px">
+        <button type="button" class="btn btn--secondary" (click)="draftOpen.set(false)">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn--primary" [disabled]="!draftTitle.trim()">{{ 'common.add' | t }}</button>
+      </div>
+    </form>
+  }
+
+  <div class="kpis">
+    @for (k of kpis(); track k.label) {
+      <div class="card kpi-card">
+        <span class="kpi-card__icon"><svg [lucideIcon]="k.icon" size="20" strokeWidth="1.7"></svg></span>
+        <div class="kpi-card__main">
+          <span class="text-sub kpi-card__label">{{ k.label }}</span>
+          <span class="kpi-card__value">{{ k.value }}@if (k.unit) {<small>{{ k.unit }}</small>}</span>
+        </div>
+        <div class="kpi-card__foot">
+          @if (k.delta) {
+            <span class="pill" [class.pill--accent]="k.up" [class.pill--solid]="!k.up">
+              @if (k.up) { <svg lucideArrowUp size="10" strokeWidth="2.4"></svg> } @else { <svg lucideArrowDown size="10" strokeWidth="2.4"></svg> }{{ k.delta }}
+            </span>
+          }
+          @if (k.note) { <span class="text-sub kpi-card__note">{{ k.note }}</span> }
+        </div>
+        <svg class="kpi-card__spark" viewBox="0 0 92 28" aria-hidden="true">
+          <path [attr.d]="spark(k.trend)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </div>
+    }
+  </div>
+
+  <div class="layout">
+    <section class="card consistency">
+      <div class="consistency__head">
+        <h2 class="title-md">Consistency <small class="mono text-muted">{{ 'common.comingSoon' | t }}</small></h2>
+        <div class="tabs tabs--plain">
+          @for (r of ranges; track r) {
+            <button type="button" class="tab" [class.tab--active]="range() === r" (click)="range.set(r)">{{ r }}</button>
+          }
+        </div>
+      </div>
+      <div class="consistency__stat">
+        <span class="big">0<small>%</small></span>
+        <span class="text-sub">{{ 'common.comingSoonBody' | t }}</span>
+      </div>
+      <div class="bars">
+        <div class="bars__axis mono-label">
+          @for (t of yTicks; track t) { <span [style.bottom.%]="barHeight(t)">{{ t }}</span> }
+        </div>
+        <div class="bars__plot">
+          @for (t of yTicks; track t) { <i class="bars__grid" [style.bottom.%]="barHeight(t)"></i> }
+          @for (v of consistency(); track $index) {
+            <div class="bars__col" (mouseenter)="hovered.set($index)" (mouseleave)="hovered.set(null)">
+              <div class="bars__area">
+                <span class="bars__bar" [class.bars__bar--current]="$index === currentMonth" [style.height.%]="barHeight(v)"></span>
+              </div>
+              <span class="mono-label">{{ months[$index] }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="card goal">
+      <div class="goal__body">
+        <div class="goal__head">
+          <h2 class="title-md">Weekly goal</h2>
+          <button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="More"><svg lucideEllipsis size="18" strokeWidth="1.8"></svg></button>
+        </div>
+        <div class="goal__row">
+          <div class="ring">
+            <svg viewBox="0 0 150 150" width="150" height="150" aria-hidden="true">
+              <circle cx="75" cy="75" [attr.r]="ringR" fill="none" stroke="var(--line)" stroke-width="9" />
+              <circle cx="75" cy="75" [attr.r]="ringR" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round"
+                [attr.stroke-dasharray]="ringC" [attr.stroke-dashoffset]="goalOffset()" transform="rotate(-90 75 75)" />
+            </svg>
+            <div class="ring__label">
+              <span class="ring__value">{{ goalDone() }}/{{ goalTotal() }}</span>
+              <span class="mono-label">Check-ins</span>
+            </div>
+          </div>
+          <ul class="cats">
+            @for (c of categories(); track c.name) {
+              <li>
+                <span class="cats__row"><span>{{ c.name }}</span><span class="mono">{{ c.value }}%</span></span>
+                <span class="progress cats__bar"><span class="progress__fill" [style.width.%]="c.value"></span></span>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card activity">
+      <div class="activity__head">
+        <h2 class="title-md">Activity <small class="text-muted">{{ 'common.comingSoon' | t }}</small></h2>
+        <span class="legend mono-label">
+          Less
+          @for (l of levels; track l) { <i class="cell" [attr.data-l]="l"></i> }
+          More
+        </span>
+      </div>
+      <div class="heat">
+        <div class="heat__days mono-label">
+          @for (d of heatDays; track $index) { <span>{{ d }}</span> }
+        </div>
+        <div class="heat__grid">
+          @for (week of heat; track $index) {
+            <div class="heat__week">
+              @for (l of week; track $index) { <i class="cell" [attr.data-l]="l"></i> }
+            </div>
+          }
+        </div>
+        <div class="heat__months mono-label">
+          @for (m of heatMonths; track m) { <span>{{ m }}</span> }
+        </div>
+      </div>
+    </section>
+
+    <section class="card today">
+      <div class="today__head">
+        <h2 class="title-md">Today</h2>
+        <span class="count mono">{{ checkedCount() }}/{{ habits().length }}</span>
+      </div>
+      <ul class="today__list">
+        @for (h of habits(); track h.id) {
+          <li class="today__item">
+            <span class="today__icon"><svg [lucideIcon]="h.icon" size="18" strokeWidth="1.7"></svg></span>
+            <span class="today__text">
+              <strong>{{ h.title }}</strong>
+              <span class="text-muted">{{ h.streak + (checked()[h.id] ? 1 : 0) }} day streak</span>
+            </span>
+            <button type="button" class="check" [class.check--on]="checked()[h.id]" role="checkbox"
+              [attr.aria-checked]="!!checked()[h.id]" [attr.aria-label]="'Toggle ' + h.title" (click)="toggle(h.id)">
+              @if (checked()[h.id]) { <svg lucideCheck size="14" strokeWidth="3"></svg> }
+            </button>
+          </li>
+        } @empty {
+          <li class="text-muted" style="padding:12px">{{ 'common.comingSoonBody' | t }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>

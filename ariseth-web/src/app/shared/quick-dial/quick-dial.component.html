@@ -1,0 +1,109 @@
+@if (isOpen()) {
+  <div class="qd" (wheel)="onWheel($event)">
+    <div class="qd__backdrop" (click)="close()"></div>
+
+    <div
+      #panel
+      class="qd__panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="qd-title"
+      tabindex="-1"
+    >
+      <header class="qd__head">
+        <h2 class="qd__title" id="qd-title">{{ 'dial.title' | t }}</h2>
+        <p class="qd__sub">{{ 'dial.sub' | t }}</p>
+      </header>
+
+      <div class="qd__stage">
+        <!-- ring -->
+        <div class="ring">
+          <div class="ring__rotor" [style.transform]="'rotate(' + rotation() + 'deg)'">
+            <svg class="ring__svg" viewBox="0 0 400 400" aria-hidden="true">
+              <circle class="ring__track" cx="200" cy="200" r="198"></circle>
+              @for (seg of segments; track seg.index) {
+                <path
+                  class="ring__seg"
+                  [class.is-active]="seg.index === active()"
+                  [attr.d]="seg.path"
+                  (click)="pick(seg.index)"
+                ></path>
+              }
+            </svg>
+            @for (seg of segments; track seg.index) {
+              <span
+                class="ring__icon"
+                [class.is-active]="seg.index === active()"
+                [style.left.%]="seg.x"
+                [style.top.%]="seg.y"
+                [style.transform]="'translate(-50%, -50%) rotate(' + (-rotation()) + 'deg)'"
+                aria-hidden="true"
+              >
+                <svg [lucideIcon]="seg.icon" size="26" strokeWidth="1.6"></svg>
+              </span>
+            }
+          </div>
+
+          <div class="ring__well">
+            <button
+              type="button"
+              class="knob"
+              [attr.aria-label]="'dial.open' | t: { name: (segments[active()].labelKey | t) }"
+              [attr.title]="'dial.open' | t: { name: (segments[active()].labelKey | t) }"
+              (click)="go()"
+            >
+              <span class="knob__dots" aria-hidden="true"></span>
+              <svg lucideList size="24" strokeWidth="1.6"></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- fanned labels -->
+        <div class="labels" role="listbox" aria-label="Destinations">
+          <span class="labels__link" aria-hidden="true"></span>
+          @for (l of labels(); track l.index) {
+            <button
+              type="button"
+              class="label"
+              role="option"
+              [id]="'qd-opt-' + l.index"
+              [class.is-active]="l.offset === 0"
+              [class.is-hidden]="!l.visible"
+              [attr.aria-selected]="l.offset === 0"
+              [attr.tabindex]="l.visible ? 0 : -1"
+              [style.transform]="l.transform"
+              [style.opacity]="l.opacity"
+              (click)="pick(l.index)"
+            >
+              <svg [lucideIcon]="l.icon" size="20" strokeWidth="1.7"></svg>
+              <span class="label__text">{{ l.labelKey | t }}</span>
+              <span class="label__key mono" aria-hidden="true">{{ l.index + 1 }}</span>
+            </button>
+          }
+        </div>
+
+        <!-- side controls -->
+        <div class="side">
+          <button type="button" class="btn btn--ghost btn--icon side__close" aria-label="Close dial" title="Close" (click)="close()">
+            <svg lucideX size="20" strokeWidth="1.7"></svg>
+          </button>
+          <div class="side__rail inset">
+            <button type="button" class="side__btn" aria-label="Previous" (click)="prev()">
+              <svg lucideChevronUp size="18" strokeWidth="1.8"></svg>
+            </button>
+            <span class="side__pos mono" aria-hidden="true">{{ active() + 1 }}</span>
+            <button type="button" class="side__btn" aria-label="Next" (click)="next()">
+              <svg lucideChevronDown size="18" strokeWidth="1.8"></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="qd__hints" aria-hidden="true">
+        <span class="hint">↑↓ Select</span>
+        <span class="hint">↵ Open</span>
+        <span class="hint">Esc Close</span>
+      </footer>
+    </div>
+  </div>
+}

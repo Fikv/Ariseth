@@ -1,0 +1,102 @@
+<app-page-header [crumb]="'tasks.crumb' | t" [title]="'tasks.title' | t" [searchPlaceholder]="'common.search' | t">
+  <button type="button" class="btn btn--primary btn--lg" (click)="openForm()">
+    <svg lucidePlus size="18" strokeWidth="2"></svg>
+    <span>{{ 'tasks.new' | t }}</span>
+  </button>
+</app-page-header>
+
+<div class="page-body">
+  @if (error()) {
+    <p class="text-muted" role="alert">{{ error() }} <button type="button" class="btn btn--ghost btn--sm" (click)="reload()">Retry</button></p>
+  }
+
+  <div class="kpis">
+    @for (k of kpis(); track k.label) {
+      <div class="card kpi-card">
+        <span class="kpi-card__icon"><svg [lucideIcon]="k.icon" size="20" strokeWidth="1.7"></svg></span>
+        <div class="kpi-card__main">
+          <span class="text-sub kpi-card__label">{{ k.label }}</span>
+          <span class="kpi-card__value">{{ k.value }}@if (k.unit) {<small>{{ k.unit }}</small>}</span>
+        </div>
+        <div class="kpi-card__foot">
+          <span class="pill" [class.pill--accent]="k.up" [class.pill--solid]="!k.up">
+            @if (k.up) { <svg lucideArrowUp size="10" strokeWidth="2.4"></svg> } @else { <svg lucideArrowDown size="10" strokeWidth="2.4"></svg> }{{ k.delta }}
+          </span>
+          <span class="text-sub kpi-card__note">{{ k.note }}</span>
+        </div>
+        <svg class="kpi-card__spark" viewBox="0 0 92 28" aria-hidden="true">
+          <path [attr.d]="spark(k.trend)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </div>
+    }
+  </div>
+
+  @if (formOpen()) {
+    <form class="card card--pad newform" (ngSubmit)="addTask()" #f="ngForm">
+      <div class="newform__head">
+        <h2 class="title-md">{{ 'tasks.formTitle' | t }}</h2>
+        <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'common.close' | t" (click)="closeForm()"><svg lucideX size="18" strokeWidth="1.8"></svg></button>
+      </div>
+      <div class="newform__grid">
+        <input class="input" name="title" [(ngModel)]="formTitle" [placeholder]="'tasks.placeholderTitle' | t" required autocomplete="off" />
+        <input class="input" name="description" [(ngModel)]="formDescription" [placeholder]="'tasks.placeholderDesc' | t" autocomplete="off" />
+        <select class="input" name="tag" [(ngModel)]="formTag">
+          @for (t of tags; track t) { <option [value]="t">{{ t }}</option> }
+        </select>
+        <input class="input" type="date" name="due" [(ngModel)]="formDue" />
+      </div>
+      <div class="newform__actions">
+        <button type="button" class="btn btn--secondary" (click)="closeForm()">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn--primary" [disabled]="!formTitle.trim()">{{ 'tasks.add' | t }}</button>
+      </div>
+    </form>
+  }
+
+  <div class="board">
+    @for (col of columns; track col.key) {
+      <section class="col" [class.col--over]="dragOver() === col.key"
+        (dragover)="onDragOver($event, col.key)" (dragleave)="dragOver.set(null)" (drop)="onDrop($event, col.key)">
+        <header class="col__head">
+          <h2 class="col__title">
+            @if (col.key === 'progress') { <i class="dot"></i> }{{ col.labelKey | t }}
+            <span class="col__count mono">{{ byStatus()[col.key].length }}</span>
+          </h2>
+          @if (col.key === 'todo') {
+            <button type="button" class="btn btn--secondary btn--icon btn--sm" [attr.aria-label]="'tasks.add' | t" (click)="openForm()"><svg lucidePlus size="16" strokeWidth="2"></svg></button>
+          }
+        </header>
+        <div class="col__list">
+          @for (t of byStatus()[col.key]; track t.id) {
+            <article class="card tcard" [class.tcard--dragging]="dragId() === t.id" draggable="true"
+              (dragstart)="onDragStart($event, t)" (dragend)="onDragEnd()">
+              <div class="tcard__top">
+                <span class="pill" [class.pill--accent]="col.key === 'progress'">{{ t.tag }}</span>
+                @if (col.key === 'done') {
+                  <span class="tcard__check"><svg lucideCheck size="13" strokeWidth="3"></svg></span>
+                }
+                <span class="tcard__actions">
+                  @if (col.key !== 'todo') {
+                    <button type="button" class="tcard__btn" aria-label="Move back" title="Move back" (click)="move(t, -1)"><svg lucideChevronLeft size="15" strokeWidth="2"></svg></button>
+                  }
+                  @if (col.key !== 'done') {
+                    <button type="button" class="tcard__btn" aria-label="Move forward" title="Move forward" (click)="move(t, 1)"><svg lucideChevronRight size="15" strokeWidth="2"></svg></button>
+                  }
+                  <button type="button" class="tcard__btn" aria-label="Delete task" title="Delete" (click)="remove(t.id)"><svg lucideTrash2 size="14" strokeWidth="1.8"></svg></button>
+                </span>
+              </div>
+              <h3 class="tcard__title">{{ t.title }}</h3>
+              @if (t.description) { <p class="tcard__desc">{{ t.description }}</p> }
+              <div class="progress tcard__progress"><div class="progress__fill" [class.progress__fill--neutral]="col.key === 'done'" [style.width.%]="t.progress"></div></div>
+              <div class="tcard__foot">
+                <span class="tcard__due mono"><svg lucideClock size="14" strokeWidth="1.8"></svg>{{ t.due }}</span>
+                <span class="tcard__pct mono">{{ t.progress }}%</span>
+              </div>
+            </article>
+          } @empty {
+            <div class="col__empty">Drop a task here</div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>

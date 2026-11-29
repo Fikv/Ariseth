@@ -3,3 +3,5 @@ databaseChangeLog:
       file: db/changelog/changes/001-create-person-table.yaml
   - include:
       file: db/changelog/changes/002-create-day-planner-table.yaml
+  - include:
+      file: db/changelog/changes/003-add-task-tag.yaml

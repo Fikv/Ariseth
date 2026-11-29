@@ -6,6 +6,9 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Tomorrow:wght@100;200&display=swap" rel="stylesheet">
   <script>
     try {
       const savedTheme = localStorage.getItem('ariseth-theme');
@@ -14,6 +17,23 @@
         : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme;
+    } catch {}
+    // Mirror of AccentService.apply() so the stored accent shows before hydration.
+    try {
+      const accent = localStorage.getItem('ariseth-accent');
+      if (accent && /^#[0-9a-f]{6}$/i.test(accent)) {
+        const n = parseInt(accent.slice(1), 16);
+        const c = [n >> 16, (n >> 8) & 255, n & 255];
+        const mix = (t, w) => '#' + c.map(v => Math.round(v + (t - v) * w).toString(16).padStart(2, '0')).join('');
+        const lin = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+        const s = document.documentElement.style;
+        s.setProperty('--accent', accent);
+        s.setProperty('--accent-ink', lum > 0.179 ? '#000000' : '#ffffff');
+        s.setProperty('--accent-soft', 'rgba(' + c.join(', ') + ', 0.14)');
+        s.setProperty('--accent-strong', mix(0, 0.23));
+        s.setProperty('--accent-tint', mix(255, 0.35));
+      }
     } catch {}
   </script>
 </head>

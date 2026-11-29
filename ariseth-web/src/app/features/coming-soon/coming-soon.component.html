@@ -1,0 +1,13 @@
+<app-page-header [crumb]="title()" [title]="title()" [searchPlaceholder]="'common.search' | t"></app-page-header>
+
+<div class="page-body">
+  <section class="card card--pad empty">
+    <div class="empty__icon inset">
+      <svg lucideHourglass size="28" strokeWidth="1.6"></svg>
+    </div>
+    <span class="pill pill--soft">{{ 'common.comingSoon' | t }}</span>
+    <h2 class="title-lg">{{ heading() }}</h2>
+    <p class="text-sub">{{ 'common.comingSoonBody' | t }}</p>
+    <a class="btn btn--secondary" routerLink="/home">{{ 'common.backHome' | t }}</a>
+  </section>
+</div>

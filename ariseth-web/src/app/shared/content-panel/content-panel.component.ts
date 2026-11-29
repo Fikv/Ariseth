@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 
+/**
+ * Legacy wrapper kept for the planner (okabber). Inside the v2 AppShell the
+ * shell already provides the main panel, so this is just a scroll container.
+ */
 @Component({
   selector: 'app-content-panel',
   standalone: true,
-  imports: [ThemeToggleComponent],
+  imports: [],
   templateUrl: './content-panel.component.html',
   styleUrl: './content-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush

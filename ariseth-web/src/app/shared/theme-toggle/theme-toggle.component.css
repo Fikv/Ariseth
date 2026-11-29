@@ -30,9 +30,6 @@
 
 .theme-slider:hover {
   border-color: var(--accent-border);
-  box-shadow:
-    0 14px 32px var(--surface-shadow),
-    0 0 0 3px var(--accent-soft);
 }
 
 .theme-slider:focus-visible {

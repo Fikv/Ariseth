@@ -38,7 +38,8 @@ public class JWTService {
                 .add(claims)
                 .subject(login)
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + (60 * 60 * 10)))
+                // 10 hours (was missing *1000 → tokens expired after 36s)
+                .expiration(new Date(System.currentTimeMillis() + 10L * 60 * 60 * 1000))
                 .and()
                 .signWith(getKey())
                 .compact();

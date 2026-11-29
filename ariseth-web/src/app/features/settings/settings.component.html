@@ -1,0 +1,292 @@
+<app-page-header [crumb]="'settings.crumb' | t" [title]="'settings.title' | t" [searchPlaceholder]="'settings.search' | t">
+  @if (saved()) {
+    <span class="saved mono-label" role="status">{{ 'common.saved' | t }}</span>
+  }
+  <button type="button" class="btn btn--primary btn--lg" (click)="saveAll()">
+    <svg lucideCheck size="18" strokeWidth="2"></svg>
+    <span>{{ 'settings.saveChanges' | t }}</span>
+  </button>
+</app-page-header>
+
+<div class="page-body">
+  <div class="page-grid">
+    <div class="col col--left">
+      <!-- Profile -->
+      <section class="card card--pad profile">
+        <div class="profile__top">
+          <span class="avatar avatar--lg">{{ initial() }}</span>
+          <button type="button" class="btn btn--secondary btn--icon round" aria-label="Edit profile" title="Edit profile" (click)="editingProfile() ? editingProfile.set(false) : startEditProfile()">
+            @if (editingProfile()) { <svg lucideX size="17" strokeWidth="1.8"></svg> } @else { <svg lucidePencil size="17" strokeWidth="1.8"></svg> }
+          </button>
+        </div>
+
+        @if (editingProfile()) {
+          <form class="profile__edit" (submit)="saveProfile($event)">
+            <label class="mono-label" for="display-name">Display name</label>
+            <div class="row-gap">
+              <input id="display-name" class="input" maxlength="40" [value]="nameDraft()" (input)="nameDraft.set(inputValue($event))">
+              <button type="submit" class="btn btn--secondary">Save</button>
+            </div>
+          </form>
+        } @else {
+          <div>
+            <h2 class="title-lg">{{ name() }}</h2>
+            <p class="text-muted profile__meta">{{ currentUser.user().handle }} · Member since Nov 2026</p>
+          </div>
+        }
+
+        <div class="tiles">
+          @for (s of stats; track s.label) {
+            <div class="kpi">
+              <span class="kpi__value">{{ s.value }}</span>
+              <span class="kpi__label">{{ s.label }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="row-gap">
+          <button type="button" class="btn btn--secondary btn--lg grow" (click)="signOut()">
+            <svg lucideLogOut size="17" strokeWidth="1.8"></svg>
+            <span>Sign out</span>
+          </button>
+          <button type="button" class="btn btn--primary btn--lg grow" (click)="startEditProfile()">Edit profile</button>
+        </div>
+      </section>
+
+      <!-- Security -->
+      <section class="card card--pad security">
+        <div class="card-head">
+          <h2 class="title-md">Security</h2>
+          <svg class="text-sub" lucideShield size="19" strokeWidth="1.7"></svg>
+        </div>
+
+        <div class="setting">
+          <div class="setting__text">
+            <span class="setting__title">Two-factor auth</span>
+            <span class="setting__hint">Authenticator app</span>
+          </div>
+          <button type="button" class="toggle" role="switch" aria-label="Two-factor auth" [class.is-on]="twoFactor()" [attr.aria-checked]="twoFactor()" (click)="toggleTwoFactor()"></button>
+        </div>
+
+        <hr class="divider">
+
+        <span class="mono-label">Active sessions</span>
+        <ul class="sessions">
+          @for (s of sessions(); track s.id) {
+            <li class="session">
+              <span class="icon-well"><svg [lucideIcon]="s.icon" size="17" strokeWidth="1.7"></svg></span>
+              <span class="setting__text">
+                <span class="setting__title">{{ s.name }}</span>
+                <span class="setting__hint" [class.mono]="!s.current">{{ s.meta }}</span>
+              </span>
+              @if (s.current) {
+                <span class="pill pill--accent">This device</span>
+              } @else {
+                <button type="button" class="btn btn--ghost btn--sm" (click)="revoke(s)">Revoke</button>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (passwordFormOpen()) {
+          <form class="pw-form" (submit)="submitPassword($event, cur.value, nxt.value, cnf.value)">
+            <input #cur class="input" type="password" autocomplete="current-password" placeholder="Current password" aria-label="Current password">
+            <input #nxt class="input" type="password" autocomplete="new-password" placeholder="New password" aria-label="New password">
+            <input #cnf class="input" type="password" autocomplete="new-password" placeholder="Repeat new password" aria-label="Repeat new password">
+            @if (passwordMessage(); as msg) {
+              <p class="text-sub pw-form__msg" role="status">{{ msg }}</p>
+            }
+            <div class="row-gap">
+              <button type="button" class="btn btn--ghost grow" (click)="togglePasswordForm()">Cancel</button>
+              <button type="submit" class="btn btn--primary grow">Update password</button>
+            </div>
+          </form>
+        } @else {
+          <button type="button" class="btn btn--secondary btn--lg btn--block" (click)="togglePasswordForm()">
+            <svg lucideKeyRound size="17" strokeWidth="1.8"></svg>
+            <span>Change password</span>
+          </button>
+        }
+      </section>
+    </div>
+
+    <div class="col col--right">
+      <!-- Appearance -->
+      <section class="card card--pad appearance" id="appearance">
+        <div>
+          <h2 class="title-md">Appearance</h2>
+          <p class="text-muted">Customize how Ariseth looks on this device.</p>
+        </div>
+
+        <div class="themes" role="radiogroup" aria-label="Theme">
+          @for (m of themeModes; track m.id) {
+            <button
+              type="button"
+              role="radio"
+              class="theme-tile"
+              [class.is-active]="prefs.mode() === m.id"
+              [attr.aria-checked]="prefs.mode() === m.id"
+              (click)="prefs.setMode(m.id)"
+            >
+              <span class="mini mini--{{ m.id }}" aria-hidden="true">
+                <span class="mini__side"></span>
+                <span class="mini__bar"></span>
+                <span class="mini__cta"></span>
+                <span class="mini__a"></span>
+                <span class="mini__b"></span>
+                <span class="mini__c"></span>
+              </span>
+              <span class="theme-tile__foot">
+                <span>{{ m.label }}</span>
+                <span class="radio" [class.is-on]="prefs.mode() === m.id">
+                  @if (prefs.mode() === m.id) { <svg lucideCheck size="12" strokeWidth="3"></svg> }
+                </span>
+              </span>
+            </button>
+          }
+        </div>
+
+        <hr class="divider">
+
+        <!-- ACCENT TEST -->
+        <div class="accent">
+          <div class="accent__head">
+            <div>
+              <h3 class="accent__title">Accent color</h3>
+              <p class="text-muted">Pick a preset or your own color – the whole app updates instantly.</p>
+            </div>
+            <button type="button" class="btn btn--ghost btn--sm" [disabled]="accent.accent() === accent.presets[0].hex" (click)="accent.reset()">Reset</button>
+          </div>
+
+          <app-accent-picker></app-accent-picker>
+
+          <div class="preview inset" aria-label="Accent preview">
+            <div class="preview__col">
+              <span class="mono-label">Live preview</span>
+              <div class="preview__row">
+                <button type="button" class="btn btn--primary">
+                  <svg lucideCheck size="16" strokeWidth="2"></svg> Primary
+                </button>
+                <button type="button" class="btn btn--secondary">Secondary</button>
+              </div>
+              <div class="preview__row">
+                <span class="pill pill--accent">Accent</span>
+                <span class="pill pill--soft">Soft</span>
+                <span class="badge">12</span>
+                <span class="text-accent preview__link">Link text</span>
+              </div>
+              <div class="preview__row">
+                <button type="button" class="toggle" role="switch" aria-label="Preview toggle" [class.is-on]="previewToggle()" [attr.aria-checked]="previewToggle()" (click)="previewToggle.set(!previewToggle())"></button>
+                <div class="tabs preview__tabs">
+                  @for (t of ['Day', 'Week', 'Month']; track t; let i = $index) {
+                    <button type="button" class="tab" [class.tab--active]="previewTab() === i" (click)="previewTab.set(i)">{{ t }}</button>
+                  }
+                </div>
+              </div>
+              <div class="progress"><div class="progress__fill" style="width: 68%"></div></div>
+            </div>
+
+            <div class="preview__col preview__col--chart">
+              <div class="nav-sample">
+                <span class="dot"></span> Active item
+              </div>
+              <div class="chart" aria-hidden="true">
+                @for (h of bars; track $index) {
+                  <span class="chart__bar" [class.is-hi]="h === 100" [style.height.%]="h"></span>
+                }
+              </div>
+              <div class="ring-sample" aria-hidden="true">
+                <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"></circle><circle class="arc" cx="20" cy="20" r="16"></circle></svg>
+                <span class="mono">72%</span>
+              </div>
+            </div>
+          </div>
+
+          <span class="mono-label">Compare presets</span>
+          <div class="compare">
+            @for (t of compareTiles(); track t.id) {
+              <button
+                type="button"
+                class="compare__tile"
+                [attr.style]="t.style"
+                [class.is-active]="accent.accent() === t.hex"
+                [title]="'Use ' + t.name"
+                (click)="accent.setAccent(t.hex)"
+              >
+                <span class="compare__btn">{{ t.name }}</span>
+                <span class="compare__bars" aria-hidden="true">
+                  <i style="height: 40%"></i><i style="height: 70%"></i><i style="height: 55%"></i><i class="hi" style="height: 100%"></i>
+                </span>
+                <span class="compare__track" aria-hidden="true"><i></i></span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="display">
+          <div class="display__group">
+            <span class="setting__label">Density</span>
+            <div class="tabs" role="radiogroup" aria-label="Density">
+              @for (d of densities; track d.id) {
+                <button type="button" role="radio" class="tab" [class.tab--active]="prefs.density() === d.id" [attr.aria-checked]="prefs.density() === d.id" (click)="prefs.applyDensity(d.id)">{{ d.label }}</button>
+              }
+            </div>
+          </div>
+
+          <div class="display__group display__group--grow">
+            <span class="setting__label">Font size <span class="mono">{{ prefs.fontSize() }}px</span></span>
+            <div class="slider">
+              <span class="slider__a slider__a--sm">A</span>
+              <input
+                type="range"
+                class="range"
+                aria-label="Font size"
+                [min]="fontMin"
+                [max]="fontMax"
+                step="1"
+                [value]="prefs.fontSize()"
+                [style.--fill]="fontPercent() + '%'"
+                (input)="onFontSize($event)"
+              >
+              <span class="slider__a">A</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section class="card card--pad notifications">
+        <div class="card-head">
+          <h2 class="title-md">Notifications</h2>
+          <div class="tabs tabs--plain" role="tablist" aria-label="Channel">
+            <button type="button" role="tab" class="tab" [class.tab--active]="channel() === 'push'" [attr.aria-selected]="channel() === 'push'" (click)="channel.set('push')">Push</button>
+            <button type="button" role="tab" class="tab" [class.tab--active]="channel() === 'email'" [attr.aria-selected]="channel() === 'email'" (click)="channel.set('email')">Email</button>
+          </div>
+        </div>
+
+        <ul class="notify-list">
+          @for (n of notificationRows; track n.id) {
+            <li class="setting setting--row">
+              <span class="icon-well"><svg [lucideIcon]="n.icon" size="17" strokeWidth="1.7"></svg></span>
+              <span class="setting__text">
+                <span class="setting__title">{{ n.title }}</span>
+                <span class="setting__hint">{{ n.hint }}</span>
+              </span>
+              <button
+                type="button"
+                class="toggle"
+                role="switch"
+                [attr.aria-label]="n.title"
+                [class.is-on]="notify()[channel()][n.id]"
+                [attr.aria-checked]="notify()[channel()][n.id]"
+                (click)="toggleNotification(n.id)"
+              ></button>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>

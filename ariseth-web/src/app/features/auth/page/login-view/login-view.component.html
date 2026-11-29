@@ -1,52 +1,149 @@
-<main class="login-shell">
-  <app-theme-toggle class="login-theme-toggle"></app-theme-toggle>
-
-  <section class="login-panel" aria-labelledby="login-title">
-    <header class="login-header">
-      <span class="brand-mark" aria-hidden="true">A</span>
-      <div>
-        <p class="brand-name">ARISETH</p>
-        <p class="brand-edition">BLACK / WHITE</p>
-      </div>
+<main class="login">
+  <!-- ============ login card ============ -->
+  <section class="card login__card" aria-labelledby="login-title">
+    <header class="brand">
+      <svg class="brand__logo" viewBox="540 40 444 851" aria-hidden="true">
+        <path
+          d="M762,60 L719,144 L734,356 L672,592 L706,694 L623,536 L638,224 L577,384 L560,569 L586,691 L764,871 L942,685 L964,518 L886,224 L903,531 L817,695 L852,592 L789,357 L804,144 Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      <span class="brand__name">Ariseth</span>
+      <span class="brand__version mono">V2.0</span>
     </header>
 
-    <form class="login-form" (submit)="$event.preventDefault(); onLogin()">
-      <div class="form-heading">
-        <p class="section-index">01 / ACCESS</p>
-        <h1 id="login-title">Sign in</h1>
+    <div class="intro">
+      <h1 id="login-title" class="intro__title">{{ 'auth.welcome' | t }}</h1>
+      <p class="intro__sub">{{ 'auth.intro' | t }}</p>
+    </div>
+
+    <form class="form" novalidate (submit)="$event.preventDefault(); onLogin()">
+      <div class="field">
+        <label class="mono-label" for="login">{{ 'auth.loginLabel' | t }}</label>
+        <div class="field__box inset">
+          <svg lucideUser size="18" strokeWidth="1.7" aria-hidden="true"></svg>
+          <input
+            id="login"
+            name="login"
+            type="text"
+            autocomplete="username"
+            autocapitalize="off"
+            spellcheck="false"
+            [placeholder]="'auth.loginPlaceholder' | t"
+            [value]="loginInput()"
+            [attr.aria-invalid]="errorMessage() ? true : null"
+            (input)="loginInput.set($any($event.target).value)"
+          >
+        </div>
       </div>
 
-      <label for="login">Login</label>
-      <input
-        id="login"
-        name="login"
-        type="text"
-        autocomplete="username"
-        placeholder="Enter your login"
-        [value]="loginInput()"
-        (input)="loginInput.set($any($event.target).value)"
-      >
+      <div class="field">
+        <label class="mono-label" for="password">{{ 'auth.passwordLabel' | t }}</label>
+        <div class="field__box inset">
+          <svg lucideLock size="18" strokeWidth="1.7" aria-hidden="true"></svg>
+          <input
+            id="password"
+            name="password"
+            autocomplete="current-password"
+            [placeholder]="'auth.passwordPlaceholder' | t"
+            [type]="showPassword() ? 'text' : 'password'"
+            [value]="passwordInput()"
+            [attr.aria-invalid]="errorMessage() ? true : null"
+            (input)="passwordInput.set($any($event.target).value)"
+          >
+          <button
+            class="field__eye"
+            type="button"
+            [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | t"
+            [attr.aria-pressed]="showPassword()"
+            [title]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | t"
+            (click)="togglePassword()"
+          >
+            @if (showPassword()) {
+              <svg lucideEyeOff size="18" strokeWidth="1.7"></svg>
+            } @else {
+              <svg lucideEye size="18" strokeWidth="1.7"></svg>
+            }
+          </button>
+        </div>
+      </div>
 
-      <label for="password">Password</label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        autocomplete="current-password"
-        placeholder="Enter your password"
-        [value]="passwordInput()"
-        (input)="passwordInput.set($any($event.target).value)"
-      >
+      <div class="form__row">
+        <button
+          class="remember"
+          type="button"
+          role="switch"
+          [attr.aria-checked]="rememberMe()"
+          (click)="toggleRemember()"
+        >
+          <span class="toggle" [class.is-on]="rememberMe()" aria-hidden="true"></span>
+          <span>{{ 'auth.remember' | t }}</span>
+        </button>
+        <a class="forgot" aria-disabled="true" [attr.title]="'auth.forgotHint' | t">{{ 'auth.forgot' | t }}</a>
+      </div>
 
-      <button class="sign-in-button" type="submit">
-        <span>Enter workspace</span>
-        <svg lucideArrowUpRight size="18" strokeWidth="1.8" aria-hidden="true"></svg>
+      <button class="btn btn--primary btn--block submit" type="submit" [disabled]="!canSubmit()" [attr.aria-busy]="loading()">
+        @if (loading()) {
+          <svg class="spin" lucideLoaderCircle size="18" strokeWidth="2" aria-hidden="true"></svg>
+          <span>{{ 'auth.signingIn' | t }}</span>
+        } @else {
+          <span>{{ 'auth.login' | t }}</span>
+          <svg lucideArrowRight size="18" strokeWidth="2" aria-hidden="true"></svg>
+        }
       </button>
+
+      <p class="form__error" role="alert" aria-live="polite">
+        @if (errorMessage()) {
+          {{ errorMessage() }}
+        }
+      </p>
     </form>
 
-    <footer class="login-footer">
-      <span>AR / 001</span>
-      <span>SECURE ACCESS</span>
-    </footer>
+    <p class="secure mono-label">Encrypted · AES-256</p>
   </section>
+
+  <!-- ============ decorative dial ============ -->
+  <div class="dial" aria-hidden="true">
+    <svg class="dial__svg" viewBox="0 0 1000 1000">
+      <circle class="dial__guide" cx="500" cy="500" [attr.r]="outerGuide" />
+      @for (tick of ticks; track $index) {
+        <line
+          [class]="'dial__tick dial__tick--' + tick.kind"
+          [attr.x1]="tick.x1"
+          [attr.y1]="tick.y1"
+          [attr.x2]="tick.x2"
+          [attr.y2]="tick.y2"
+        />
+      }
+      @for (segment of segments; track segment.label) {
+        <path class="dial__seg" [class.dial__seg--accent]="segment.accent" [attr.d]="segment.path" />
+        <text
+          class="dial__label"
+          [class.dial__label--accent]="segment.accent"
+          [attr.x]="segment.labelX"
+          [attr.y]="segment.labelY"
+          text-anchor="middle"
+          dominant-baseline="middle"
+        >{{ segment.label.toUpperCase() }}</text>
+      }
+      <circle class="dial__knob" [attr.cx]="focusDot.x" [attr.cy]="focusDot.y" r="6" />
+      <circle class="dial__guide" cx="500" cy="500" [attr.r]="innerRing" />
+    </svg>
+
+    <div class="dial__well">
+      <span class="dial__date mono">{{ dateLabel() }}</span>
+      <time class="clock dial__time">{{ time() }}</time>
+      <span class="pill pill--accent dial__next">{{ nextLabel() }}</span>
+      <span class="dial__summary mono">{{ summaryLabel() }}</span>
+    </div>
+  </div>
+
+  <footer class="login__foot mono-label">
+    <span>© {{ year }} Ariseth</span>
+    <span class="status"><span class="dot"></span> Status · All systems normal</span>
+  </footer>
 </main>

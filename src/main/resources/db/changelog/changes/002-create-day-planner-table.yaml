@@ -5,7 +5,7 @@ databaseChangeLog:
       comment: taks table init
       changes:
         - createTable:
-            tableName: tasks
+            tableName: day_plans
             columns:
               - column:
                   name: id

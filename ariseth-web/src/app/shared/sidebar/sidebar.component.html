@@ -1,23 +1,157 @@
-<div class="sidebar">
-  <nav class="sidebar-nav" aria-label="Primary navigation">
-    <a
-      class="sidebar-link"
-      routerLink="/home"
-      routerLinkActive="sidebar-link-active"
-      aria-label="Home"
-      title="Home"
-    >
-      <svg lucideHome size="21" strokeWidth="1.8"></svg>
+<aside class="rail" [attr.aria-label]="'nav.sidebar' | t">
+  <div class="rail__rim" aria-hidden="true"></div>
+  <div class="rail__core">
+    <a class="rail__logo" routerLink="/home" [attr.title]="'nav.home' | t" (mouseenter)="showTip('nav.home', $event)" (mouseleave)="hideTip()">
+      <img src="assets/Logo.svg" alt="" width="22" height="44" />
     </a>
 
-    <a
-      class="sidebar-link"
-      routerLink="/planner"
-      routerLinkActive="sidebar-link-active"
-      aria-label="Planner"
-      title="Planner"
-    >
-      <svg lucideCalendar size="21" strokeWidth="1.8"></svg>
-    </a>
-  </nav>
-</div>
+    <span class="rail__divider" aria-hidden="true"></span>
+
+    <nav class="rail__nav" [attr.aria-label]="'nav.primary' | t">
+      @for (entry of entries; track entry.key) {
+        @if (entry.kind === 'link') {
+          <a
+            class="rail__btn"
+            [class.is-active]="isLinkActive(entry)"
+            [routerLink]="entry.link"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            [attr.aria-label]="entry.key | t"
+            (mouseenter)="showTip(entry.key, $event)"
+            (mouseleave)="hideTip()"
+          >
+            <svg [lucideIcon]="entry.icon" size="22" strokeWidth="1.7"></svg>
+          </a>
+        } @else {
+          <div class="rail__group" [class.is-open]="isExpanded(entry.id)">
+            <button
+              type="button"
+              class="rail__btn"
+              [class.is-active]="isGroupActive(entry) || isExpanded(entry.id)"
+              [attr.aria-expanded]="isExpanded(entry.id)"
+              [attr.aria-label]="entry.key | t"
+              (click)="toggleGroup(entry.id)"
+              (mouseenter)="showTip(entry.key, $event)"
+              (mouseleave)="hideTip()"
+            >
+              <svg [lucideIcon]="entry.icon" size="22" strokeWidth="1.7"></svg>
+              <svg class="rail__chevron" lucideChevronDown size="10" strokeWidth="2.4"></svg>
+              @if (entry.id === 'planner' && plannerPending()) {
+                <i class="rail__dot" aria-hidden="true"></i>
+              }
+            </button>
+
+            @if (isExpanded(entry.id)) {
+              <div class="rail__sub inset">
+                @for (child of entry.children; track child.key) {
+                  @if (child.trackActive === false) {
+                    <a
+                      class="rail__sub-btn"
+                      [routerLink]="child.link"
+                      [fragment]="child.fragment"
+                      [attr.aria-label]="child.key | t"
+                      (mouseenter)="showTip(child.key, $event)"
+                      (mouseleave)="hideTip()"
+                    >
+                      <svg [lucideIcon]="child.icon" size="18" strokeWidth="1.7"></svg>
+                    </a>
+                  } @else {
+                    <a
+                      class="rail__sub-btn"
+                      [class.is-active]="isLinkActive(child)"
+                      [routerLink]="child.link"
+                      routerLinkActive="is-active"
+                      ariaCurrentWhenActive="page"
+                      [attr.aria-label]="child.key | t"
+                      (mouseenter)="showTip(child.key, $event)"
+                      (mouseleave)="hideTip()"
+                    >
+                      <svg [lucideIcon]="child.icon" size="18" strokeWidth="1.7"></svg>
+                      @if (child.badge === 'tasks' && shell.taskBadge() !== null) {
+                        <span class="rail__badge">{{ shell.taskBadge() }}</span>
+                      }
+                    </a>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    </nav>
+
+    <div class="rail__foot">
+      <span class="rail__divider" aria-hidden="true"></span>
+
+      <div class="rail__lang inset" role="group" [attr.aria-label]="'nav.lang' | t">
+        @for (l of langs; track l.id) {
+          <button
+            type="button"
+            class="rail__lang-btn mono-label"
+            [class.is-active]="i18n.lang() === l.id"
+            (click)="setLang(l.id)"
+          >{{ l.label }}</button>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="rail__icon-btn"
+        [attr.aria-label]="'nav.theme' | t"
+        (click)="theme.toggleTheme()"
+        (mouseenter)="showTip(theme.isDark() ? 'common.lightTheme' : 'common.darkTheme', $event)"
+        (mouseleave)="hideTip()"
+      >
+        @if (theme.isDark()) {
+          <svg lucideSun size="18" strokeWidth="1.7"></svg>
+        } @else {
+          <svg lucideMoon size="18" strokeWidth="1.7"></svg>
+        }
+      </button>
+
+      <div class="rail__avatar">
+        <button
+          type="button"
+          class="rail__avatar-btn"
+          [attr.aria-label]="'nav.account' | t"
+          [attr.aria-expanded]="menuOpen()"
+          aria-haspopup="menu"
+          (click)="toggleMenu()"
+        >
+          <span class="rail__initial">{{ currentUser.user().initial }}</span>
+          <i class="rail__online" aria-hidden="true"></i>
+        </button>
+
+        @if (menuOpen()) {
+          <div class="rail__menu card" role="menu">
+            <a class="menu-item" role="menuitem" routerLink="/settings" (click)="menuOpen.set(false)">
+              <svg lucideSettings size="16" strokeWidth="1.8"></svg>
+              <span>{{ 'nav.settings' | t }}</span>
+            </a>
+            <button class="menu-item" type="button" role="menuitem" (click)="theme.toggleTheme()">
+              @if (theme.isDark()) {
+                <svg lucideSun size="16" strokeWidth="1.8"></svg>
+                <span>{{ 'common.lightTheme' | t }}</span>
+              } @else {
+                <svg lucideMoon size="16" strokeWidth="1.8"></svg>
+                <span>{{ 'common.darkTheme' | t }}</span>
+              }
+            </button>
+            <div class="divider"></div>
+            <button class="menu-item menu-item--danger" type="button" role="menuitem" (click)="logout()">
+              <svg lucideLogOut size="16" strokeWidth="1.8"></svg>
+              <span>{{ 'common.signOut' | t }}</span>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (tip()) {
+    <div class="rail__tip" role="tooltip" [style.top.px]="tipTop()">
+      <i class="rail__tip-dot" aria-hidden="true"></i>
+      <span>{{ tipLabel() }}</span>
+    </div>
+  }
+</aside>

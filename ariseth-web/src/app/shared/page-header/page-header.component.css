@@ -1,0 +1,127 @@
+:host {
+  display: block;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 64px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.crumbs__root,
+.crumbs__sep {
+  color: var(--muted);
+}
+
+.crumbs__current {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding: 28px 28px 32px;
+}
+
+.head__title {
+  min-width: 0;
+}
+
+.head__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 228px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--sub);
+  cursor: text;
+}
+
+.search:focus-within {
+  outline: 1px solid var(--accent);
+}
+
+.search svg {
+  flex: none;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.search input::placeholder {
+  color: var(--sub);
+}
+
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.bell {
+  position: relative;
+}
+
+.bell__dot {
+  position: absolute;
+  top: 11px;
+  right: 12px;
+  width: 7px;
+  height: 7px;
+}
+
+.head__cta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.head__cta:empty {
+  display: none;
+}
+
+@media (max-width: 719.98px) {
+  .crumbs {
+    height: 52px;
+    padding: 0 18px;
+  }
+
+  .head {
+    padding: 20px 18px 24px;
+  }
+
+  .head__title {
+    font-size: 28px;
+  }
+
+  .search {
+    flex: 1;
+    width: auto;
+    min-width: 140px;
+  }
+}
