@@ -118,17 +118,22 @@ export class LoginViewComponent {
     };
   });
 
-  readonly focusDot = (() => {
-    const [x, y] = polar(RING_R, 66);
-    return { x, y };
-  })();
-
   readonly innerRing = RING_R - 46;
   readonly outerGuide = TICK_OUTER - 46;
 
   readonly time = computed(() => {
     const now = this.now();
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  });
+
+  readonly seconds = computed(() => String(this.now().getSeconds()).padStart(2, '0'));
+
+  /** Live second marker on the ring (polar() already maps 0° to 12 o'clock). */
+  readonly secondDot = computed(() => {
+    const now = this.now();
+    const angle = (now.getSeconds() + now.getMilliseconds() / 1000) * 6;
+    const [x, y] = polar(RING_R, angle);
+    return { x, y };
   });
 
   readonly dateLabel = computed(() => {
@@ -167,9 +172,7 @@ export class LoginViewComponent {
 
   constructor() {
     afterNextRender(() => {
-      this.now.set(new Date());
-      const timer = setInterval(() => this.now.set(new Date()), 1000);
-      this.destroyRef.onDestroy(() => clearInterval(timer));
+      this.startLiveClock();
 
       const remembered = this.storage.getItem(REMEMBER_KEY);
       if (remembered) {
@@ -184,6 +187,18 @@ export class LoginViewComponent {
         /* ignore malformed planner data */
       }
     });
+  }
+
+  /** Tick every second, aligned to the wall-clock second boundary. */
+  private startLiveClock(): void {
+    const tick = () => this.now.set(new Date());
+    tick();
+    const align = window.setTimeout(() => {
+      tick();
+      const timer = window.setInterval(tick, 1000);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
+    }, 1000 - (Date.now() % 1000));
+    this.destroyRef.onDestroy(() => clearTimeout(align));
   }
 
   togglePassword(): void {

@@ -130,13 +130,16 @@
           dominant-baseline="middle"
         >{{ segment.label.toUpperCase() }}</text>
       }
-      <circle class="dial__knob" [attr.cx]="focusDot.x" [attr.cy]="focusDot.y" r="6" />
+      <circle class="dial__knob" [attr.cx]="secondDot().x" [attr.cy]="secondDot().y" r="6" />
       <circle class="dial__guide" cx="500" cy="500" [attr.r]="innerRing" />
     </svg>
 
     <div class="dial__well">
       <span class="dial__date mono">{{ dateLabel() }}</span>
-      <time class="clock dial__time">{{ time() }}</time>
+      <div class="dial__clock">
+        <time class="clock dial__time">{{ time() }}</time>
+        <span class="clock dial__sec">{{ seconds() }}</span>
+      </div>
       <span class="pill pill--accent dial__next">{{ nextLabel() }}</span>
       <span class="dial__summary mono">{{ summaryLabel() }}</span>
     </div>

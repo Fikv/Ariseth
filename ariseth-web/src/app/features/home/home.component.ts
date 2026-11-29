@@ -121,11 +121,21 @@ export class HomeComponent {
 
   constructor() {
     afterNextRender(() => {
-      this.now.set(new Date());
-      const id = setInterval(() => this.now.set(new Date()), 1000);
-      this.destroyRef.onDestroy(() => clearInterval(id));
+      this.startLiveClock();
       this.reload();
     });
+  }
+
+  /** Tick every second, aligned to the wall-clock second boundary. */
+  private startLiveClock(): void {
+    const tick = () => this.now.set(new Date());
+    tick();
+    const align = window.setTimeout(() => {
+      tick();
+      const timer = window.setInterval(tick, 1000);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
+    }, 1000 - (Date.now() % 1000));
+    this.destroyRef.onDestroy(() => clearTimeout(align));
   }
 
   reload(): void {
