@@ -318,11 +318,26 @@ input {
   text-transform: uppercase;
 }
 
+.dial__clock {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6cqw;
+  line-height: 1;
+}
+
 .dial__time {
   color: var(--text);
   font-size: 14cqw;
   font-weight: 100;
   letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dial__sec {
+  color: var(--sub);
+  font-size: 3.2cqw;
+  font-weight: 200;
+  margin-top: 1.2cqw;
   font-variant-numeric: tabular-nums;
 }
 
