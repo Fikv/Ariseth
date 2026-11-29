@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 3
+      author: fikv
+      comment: add optional tag on tasks for board filters
+      changes:
+        - addColumn:
+            tableName: tasks
+            columns:
+              - column:
+                  name: tag
+                  type: varchar(40)

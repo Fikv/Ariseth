@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  height: 100dvh;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  gap: var(--shell-gap);
+  height: 100%;
+  padding: var(--shell-gap);
+}
+
+.shell__sidebar {
+  min-height: 0;
+}
+
+.shell__main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-panel);
+}
+
+/* Legacy pages (planner) still embed <app-sidebar> themselves – hide that copy. */
+.shell__main ::ng-deep app-sidebar {
+  display: none;
+}
+
+@media (max-width: 1099.98px) {
+  .shell {
+    --shell-gap: 16px;
+  }
+}
+
+@media (max-width: 719.98px) {
+  .shell {
+    --shell-gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .shell__main {
+    border-radius: 18px;
+  }
+}

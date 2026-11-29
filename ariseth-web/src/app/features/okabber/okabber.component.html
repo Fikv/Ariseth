@@ -1,72 +1,155 @@
-<app-sidebar></app-sidebar>
+<app-page-header
+  [crumb]="'planner.crumb' | t"
+  [title]="'planner.title' | t"
+  [searchPlaceholder]="'planner.search' | t"
+  [hasNotifications]="remainingToday() > 0"
+  (searchChange)="searchQuery.set($event)"
+>
+  <button class="btn btn--primary btn--lg" type="button" (click)="openNewTask()">
+    <svg lucidePlus size="18" strokeWidth="2"></svg>
+    <span>{{ 'planner.add' | t }}</span>
+  </button>
+</app-page-header>
 
-<app-content-panel>
-  <section class="planner">
-    <header class="planner-header">
-      <div class="period-navigation">
-        <button class="icon-button" type="button" title="Poprzedni okres" aria-label="Poprzedni okres" (click)="navigate(-1)">
-          <svg lucideChevronLeft size="20" strokeWidth="1.8"></svg>
-        </button>
-        <button class="today-button" type="button" (click)="goToToday()">Dzisiaj</button>
-        <button class="icon-button" type="button" title="Następny okres" aria-label="Następny okres" (click)="navigate(1)">
-          <svg lucideChevronRight size="20" strokeWidth="1.8"></svg>
-        </button>
-        <h1>{{ rangeTitle() }}</h1>
-      </div>
-
-      <div class="planner-actions">
-        <div class="view-switch" role="group" aria-label="Zakres kalendarza">
-          <button type="button" [class.active]="view() === 'week'" (click)="setView('week')">Tydzień</button>
-          <button type="button" [class.active]="view() === 'month'" (click)="setView('month')">Miesiąc</button>
-          <button type="button" [class.active]="view() === 'year'" (click)="setView('year')">Rok</button>
+<div class="page-body">
+  <div class="planner">
+    <!-- ============ main calendar ============ -->
+    <section class="card calendar" aria-labelledby="planner-range">
+      <header class="calendar__bar">
+        <div class="calendar__nav">
+          <button class="btn btn--secondary btn--icon" type="button" title="Previous" aria-label="Previous" (click)="navigate(-1)">
+            <svg lucideChevronLeft size="18" strokeWidth="1.8"></svg>
+          </button>
+          <button class="btn btn--secondary btn--icon" type="button" title="Next" aria-label="Next" (click)="navigate(1)">
+            <svg lucideChevronRight size="18" strokeWidth="1.8"></svg>
+          </button>
+          <h2 id="planner-range" class="calendar__range">{{ rangeTitle() }}</h2>
+          <button class="btn btn--ghost btn--sm" type="button" (click)="goToToday()">Today</button>
         </div>
-        <button class="add-task-button" type="button" (click)="openNewTask()">
-          <svg lucideCalendarPlus size="18" strokeWidth="1.8"></svg>
-          <span>Dodaj zadanie</span>
-        </button>
-      </div>
-    </header>
 
-    @switch (view()) {
-      @case ('week') {
-        <div class="week-scroll">
-          <div class="week-timeline">
-            <div class="time-column">
-              <div class="time-header"></div>
-              @for (hour of hours; track hour) {
-                <div class="time-label">{{ hour.toString().padStart(2, '0') }}:00</div>
+        <div class="tabs" role="tablist" aria-label="Calendar range">
+          <button class="tab" type="button" role="tab" [class.tab--active]="view() === 'day'" [attr.aria-selected]="view() === 'day'" (click)="setView('day')">Day</button>
+          <button class="tab" type="button" role="tab" [class.tab--active]="view() === 'week'" [attr.aria-selected]="view() === 'week'" (click)="setView('week')">Week</button>
+          <button class="tab" type="button" role="tab" [class.tab--active]="view() === 'month'" [attr.aria-selected]="view() === 'month'" (click)="setView('month')">Month</button>
+          <button class="tab" type="button" role="tab" [class.tab--active]="view() === 'year'" [attr.aria-selected]="view() === 'year'" (click)="setView('year')">Year</button>
+        </div>
+      </header>
+
+      @switch (view()) {
+        @case ('month') {
+          <div class="month">
+            <div class="month__weekdays">
+              @for (label of weekDayLabels; track label) {
+                <span class="mono-label">{{ label }}</span>
+              }
+            </div>
+            <div class="month__grid">
+              @for (day of monthDays(); track day.key) {
+                <div
+                  class="month__cell"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="'Add event on ' + day.key"
+                  [class.is-outside]="!day.inCurrentMonth"
+                  [class.is-today]="isToday(day.date)"
+                  (click)="openNewTask(day.date)"
+                  (keydown.enter)="openNewTask(day.date)"
+                >
+                  <span class="month__num">{{ day.date.getDate() }}</span>
+                  <span class="month__events">
+                    @for (task of tasksForDate(day.key).slice(0, 3); track task.id) {
+                      <button
+                        class="month__event"
+                        type="button"
+                        [class.is-accent]="task.id === highlightedTaskId()"
+                        (click)="editTask(task, $event)"
+                      >
+                        <time class="mono">{{ task.startTime }}</time>
+                        <span>{{ task.title }}</span>
+                      </button>
+                    }
+                    @if (tasksForDate(day.key).length > 3) {
+                      <span class="month__more mono">+{{ tasksForDate(day.key).length - 3 }} more</span>
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('year') {
+          <div class="year">
+            @for (month of yearMonths(); track month.monthIndex) {
+              <button class="year__month inset" type="button" (click)="selectMonth(month.monthIndex)">
+                <span class="mono-label">{{ (month.monthIndex + 1).toString().padStart(2, '0') }}</span>
+                <strong>{{ month.label }}</strong>
+                <small class="mono" [class.text-accent]="month.taskCount > 0">
+                  {{ month.taskCount }} {{ month.taskCount === 1 ? 'event' : 'events' }}
+                </small>
+              </button>
+            }
+          </div>
+        }
+
+        @default {
+          <div class="grid" [class.grid--day]="view() === 'day'">
+            <div class="grid__head">
+              <span></span>
+              @for (day of gridDays(); track day.getTime()) {
+                <button
+                  class="grid__day"
+                  type="button"
+                  [class.is-today]="isToday(day)"
+                  [attr.aria-label]="'Add event on ' + day.toDateString()"
+                  (click)="openNewTask(day)"
+                >
+                  <span class="mono-label">{{ weekDayLabel(day) }}</span>
+                  <strong>{{ day.getDate() }}</strong>
+                </button>
               }
             </div>
 
-            <div class="week-board">
-              <div class="week-days-header">
-                @for (day of weekDays(); track day.getTime(); let index = $index) {
-                  <button type="button" [class.today]="isToday(day)" (click)="openNewTask(day)">
-                    <span>{{ weekDayLabels[index] }}</span>
-                    <strong>{{ dayNumber(day) }}</strong>
-                  </button>
-                }
-              </div>
+            <div class="grid__scroll scroll-y" #gridScroll>
+              <div class="grid__body" [style.height.px]="hours.length * rowHeight">
+                <div class="grid__times" aria-hidden="true">
+                  @for (hour of hours; track hour) {
+                    <span class="grid__time mono" [style.top.px]="hour * rowHeight">{{ hourLabel(hour) }}</span>
+                  }
+                </div>
 
-              <div class="week-grid">
-                @for (hour of hours; track hour; let index = $index) {
-                  <div class="hour-line" [style.top.px]="index * 64"></div>
-                }
+                <div class="grid__cols">
+                  @for (hour of hours; track hour) {
+                    <div class="grid__line" [style.top.px]="hour * rowHeight"></div>
+                  }
 
-                <div class="day-columns">
-                  @for (day of weekDays(); track day.getTime()) {
-                    <div class="day-column">
+                  @for (day of gridDays(); track day.getTime()) {
+                    <div class="grid__col" (click)="openNewTaskAt(day, $event)">
                       @for (task of tasksForDate(day); track task.id) {
                         <button
-                          class="timeline-task"
+                          class="event"
                           type="button"
-                          [style.top.px]="taskTop(task)"
+                          [class.event--accent]="task.id === highlightedTaskId()"
+                          [class.event--short]="task.durationMinutes < 45"
+                          [style.top.px]="taskTop(task) + 2"
                           [style.height.px]="taskHeight(task)"
+                          [attr.aria-label]="task.title + ', ' + task.startTime + '–' + taskEndTime(task)"
                           (click)="editTask(task, $event)"
                         >
-                          <strong>{{ task.title }}</strong>
-                          <span>{{ task.startTime }}</span>
+                          <strong class="event__title">
+                            {{ task.title }}
+                            @if (task.isRecurring) {
+                              <svg lucideRepeat size="11" strokeWidth="2" aria-hidden="true"></svg>
+                            }
+                          </strong>
+                          <span class="event__time mono">
+                            {{ task.startTime }}{{ task.durationMinutes >= 60 ? '–' + taskEndTime(task) : '' }}
+                          </span>
                         </button>
+                      }
+
+                      @if (isToday(day)) {
+                        <div class="now-line" [style.top.px]="nowTop()" aria-hidden="true"></div>
                       }
                     </div>
                   }
@@ -74,94 +157,134 @@
               </div>
             </div>
           </div>
-        </div>
+        }
       }
+    </section>
 
-      @case ('month') {
-        <div class="month-view">
-          <div class="month-weekdays">
-            @for (label of weekDayLabels; track label) {
-              <span>{{ label }}</span>
-            }
+    <!-- ============ side column ============ -->
+    <aside class="side">
+      <section class="card card--pad mini" aria-labelledby="mini-title">
+        <header class="mini__head">
+          <h2 id="mini-title" class="title-md">
+            {{ miniMonthLabel() }} <span class="text-muted">{{ miniMonth().getFullYear() }}</span>
+          </h2>
+          <div class="mini__nav">
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="Previous month" (click)="navigateMini(-1)">
+              <svg lucideChevronLeft size="16" strokeWidth="1.8"></svg>
+            </button>
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="Next month" (click)="navigateMini(1)">
+              <svg lucideChevronRight size="16" strokeWidth="1.8"></svg>
+            </button>
           </div>
-          <div class="month-grid">
-            @for (day of monthDays(); track day.key) {
-              <div
-                class="month-day"
-                role="button"
-                tabindex="0"
-                [attr.aria-label]="'Dodaj zadanie: ' + day.key"
-                [class.outside-month]="!day.inCurrentMonth"
-                [class.today]="isToday(day.date)"
-                (click)="openNewTask(day.date)"
-                (keydown.enter)="openNewTask(day.date)"
-              >
-                <span class="month-day-number">{{ day.date.getDate() }}</span>
-                <span class="month-tasks">
-                  @for (task of tasksForDate(day.key).slice(0, 3); track task.id) {
-                    <button class="month-task" type="button" (click)="editTask(task, $event)">
-                      <time>{{ task.startTime }}</time> {{ task.title }}
-                    </button>
-                  }
-                  @if (tasksForDate(day.key).length > 3) {
-                    <span class="more-tasks">+{{ tasksForDate(day.key).length - 3 }}</span>
-                  }
-                </span>
-              </div>
-            }
-          </div>
-        </div>
-      }
+        </header>
 
-      @case ('year') {
-        <div class="year-grid">
-          @for (month of yearMonths(); track month.monthIndex) {
-            <button class="year-month" type="button" (click)="selectMonth(month.monthIndex)">
-              <span>{{ month.label }}</span>
-              <strong>{{ (month.monthIndex + 1).toString().padStart(2, '0') }}</strong>
-              <small>{{ month.taskCount }} {{ month.taskCount === 1 ? 'zadanie' : 'zadań' }}</small>
+        <div class="mini__grid">
+          @for (label of miniWeekDayLabels; track $index) {
+            <span class="mono-label mini__wd">{{ label }}</span>
+          }
+          @for (day of miniDays(); track day.key) {
+            <button
+              class="mini__day"
+              type="button"
+              [class.is-outside]="!day.inCurrentMonth"
+              [class.is-today]="isToday(day.date)"
+              [class.is-selected]="isSelected(day.date)"
+              [attr.aria-label]="day.date.toDateString()"
+              (click)="selectDay(day.date)"
+            >
+              <span class="mini__num">{{ day.date.getDate() }}</span>
+              @if (hasTasks(day.key)) {
+                <span class="mini__dot" aria-hidden="true"></span>
+              }
             </button>
           }
         </div>
-      }
-    }
-  </section>
+      </section>
 
-  @if (isEditorOpen()) {
-    <div class="editor-backdrop" (click)="closeEditor()">
-      <section class="task-editor" role="dialog" aria-modal="true" aria-labelledby="task-editor-title" (click)="$event.stopPropagation()">
-        <header>
-          <div>
-            <span>ZADANIE</span>
-            <h2 id="task-editor-title">{{ editingTaskId() ? 'Edytuj zadanie' : 'Nowe zadanie' }}</h2>
-          </div>
-          <button class="icon-button" type="button" title="Zamknij" aria-label="Zamknij" (click)="closeEditor()">
-            <svg lucideX size="20" strokeWidth="1.8"></svg>
-          </button>
+      <section class="card upnext" aria-labelledby="upnext-title">
+        <header class="upnext__head">
+          <h2 id="upnext-title" class="title-md">Up next</h2>
+          <span class="pill">{{ remainingToday() }} left</span>
         </header>
 
-        <form [formGroup]="taskForm" (ngSubmit)="saveTask()">
-          <label for="task-title">Nazwa</label>
-          <input id="task-title" type="text" formControlName="title" maxlength="80" autofocus>
-          @if (taskForm.controls.title.touched && taskForm.controls.title.invalid) {
-            <span class="field-error">Podaj nazwę zadania.</span>
+        <div class="upnext__list">
+          @for (item of upNext(); track item.task.id) {
+            <button class="upnext__item inset" type="button" (click)="editTask(item.task)">
+              <span class="upnext__icon" [class.is-accent]="item.ongoing || $first">
+                @if (item.task.isRecurring) {
+                  <svg lucideRepeat size="17" strokeWidth="1.8"></svg>
+                } @else {
+                  <svg lucideCalendarClock size="17" strokeWidth="1.8"></svg>
+                }
+              </span>
+              <span class="upnext__copy">
+                <strong>{{ item.task.title }}</strong>
+                <small>{{ item.relative }} · {{ durationLabel(item.task.durationMinutes) }}</small>
+              </span>
+              <time class="mono upnext__time">{{ item.task.startTime }}</time>
+            </button>
+          } @empty {
+            <p class="upnext__empty text-muted">Nothing scheduled. Enjoy the free time.</p>
           }
+        </div>
 
-          <div class="form-row">
-            <div>
-              <label for="task-date">Data</label>
-              <input id="task-date" type="date" formControlName="date">
-            </div>
-            <div>
-              <label for="task-time">Godzina</label>
-              <input id="task-time" type="time" formControlName="startTime" min="00:00" max="23:59">
-            </div>
+        <footer class="upnext__foot">
+          <span class="mono-label">Free time today</span>
+          <strong class="upnext__free">{{ freeTimeLabel() }}</strong>
+          <button class="btn btn--primary btn--lg btn--block" type="button" (click)="scheduleFocus()">
+            <svg lucideClock size="18" strokeWidth="1.9"></svg>
+            <span>Schedule focus</span>
+          </button>
+        </footer>
+      </section>
+    </aside>
+  </div>
+</div>
+
+@if (isEditorOpen()) {
+  <div class="editor-backdrop" (click)="closeEditor()">
+    <section
+      class="card editor"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="task-editor-title"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeEditor()"
+    >
+      <header class="editor__head">
+        <div>
+          <span class="mono-label">Event</span>
+          <h2 id="task-editor-title" class="title-lg">{{ editingTaskId() ? 'Edit event' : 'New event' }}</h2>
+        </div>
+        <button class="btn btn--secondary btn--icon" type="button" title="Close" aria-label="Close" (click)="closeEditor()">
+          <svg lucideX size="18" strokeWidth="1.8"></svg>
+        </button>
+      </header>
+
+      <form class="editor__form" [formGroup]="taskForm" (ngSubmit)="saveTask()">
+        <div class="field">
+          <label class="mono-label" for="task-title">Title</label>
+          <input class="input" id="task-title" type="text" formControlName="title" maxlength="80" placeholder="e.g. Deep work" autofocus>
+          @if (taskForm.controls.title.touched && taskForm.controls.title.invalid) {
+            <span class="field__error">Enter a title for the event.</span>
+          }
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="mono-label" for="task-date">Date</label>
+            <input class="input" id="task-date" type="date" formControlName="date">
           </div>
+          <div class="field">
+            <label class="mono-label" for="task-time">Start</label>
+            <input class="input" id="task-time" type="time" formControlName="startTime" min="00:00" max="23:59">
+          </div>
+        </div>
 
-          <label>Czas trwania</label>
-          <div class="duration-row">
-            <label for="task-duration-hours">
-              <span>Godziny</span>
+        <div class="field">
+          <span class="mono-label">Duration</span>
+          <div class="field-row">
+            <label class="duration inset" for="task-duration-hours">
               <input
                 id="task-duration-hours"
                 type="number"
@@ -170,9 +293,9 @@
                 max="168"
                 inputmode="numeric"
               >
+              <span class="mono">h</span>
             </label>
-            <label for="task-duration-minutes">
-              <span>Minuty</span>
+            <label class="duration inset" for="task-duration-minutes">
               <input
                 id="task-duration-minutes"
                 type="number"
@@ -181,49 +304,53 @@
                 max="59"
                 inputmode="numeric"
               >
+              <span class="mono">min</span>
             </label>
           </div>
           @if (taskForm.hasError('durationRequired') && (taskForm.controls.durationHours.touched || taskForm.controls.durationMinutePart.touched)) {
-            <span class="field-error">Czas trwania musi być dłuższy niż 0 minut.</span>
+            <span class="field__error">Duration must be longer than 0 minutes.</span>
           }
+        </div>
 
-          <div class="recurring-option">
-            <app-toggle-switch
-              formControlName="isRecurring"
-              label="Zadanie powtarzalne"
-              description="Włącz, aby oznaczyć zadanie jako cykliczne."
-            ></app-toggle-switch>
-          </div>
+        <div class="recurring inset">
+          <app-toggle-switch
+            formControlName="isRecurring"
+            label="Recurring event"
+            description="Mark this event as repeating."
+          ></app-toggle-switch>
+        </div>
 
-          @if (taskForm.controls.isRecurring.value) {
-            <div class="recurrence-end">
-              <label for="recurrence-end-date">Powtarzaj do</label>
-              <input
-                id="recurrence-end-date"
-                type="date"
-                formControlName="recurrenceEndDate"
-                [min]="taskForm.controls.date.value"
-              >
-              @if (taskForm.hasError('recurrenceEndDateRequired') && taskForm.controls.recurrenceEndDate.touched) {
-                <span class="field-error">Wybierz datę końca powtarzania.</span>
-              }
-              @if (taskForm.hasError('recurrenceEndDateBeforeTask') && taskForm.controls.recurrenceEndDate.touched) {
-                <span class="field-error">Data końca nie może być wcześniejsza niż data zadania.</span>
-              }
-            </div>
-          }
-
-          <footer>
-            @if (editingTaskId()) {
-              <button class="delete-button" type="button" (click)="deleteTask()">
-                <svg lucideTrash2 size="17" strokeWidth="1.8"></svg>
-                <span>Usuń</span>
-              </button>
+        @if (taskForm.controls.isRecurring.value) {
+          <div class="field">
+            <label class="mono-label" for="recurrence-end-date">Repeat until</label>
+            <input
+              class="input"
+              id="recurrence-end-date"
+              type="date"
+              formControlName="recurrenceEndDate"
+              [min]="taskForm.controls.date.value"
+            >
+            @if (taskForm.hasError('recurrenceEndDateRequired') && taskForm.controls.recurrenceEndDate.touched) {
+              <span class="field__error">Pick the date the repetition ends.</span>
             }
-            <button class="save-button" type="submit">Zapisz zadanie</button>
-          </footer>
-        </form>
-      </section>
-    </div>
-  }
-</app-content-panel>
+            @if (taskForm.hasError('recurrenceEndDateBeforeTask') && taskForm.controls.recurrenceEndDate.touched) {
+              <span class="field__error">The end date can't be earlier than the event date.</span>
+            }
+          </div>
+        }
+
+        <footer class="editor__foot">
+          @if (editingTaskId()) {
+            <button class="btn btn--secondary editor__delete" type="button" (click)="deleteTask()">
+              <svg lucideTrash2 size="16" strokeWidth="1.8"></svg>
+              <span>Delete</span>
+            </button>
+          }
+          <span class="editor__spacer"></span>
+          <button class="btn btn--ghost" type="button" (click)="closeEditor()">Cancel</button>
+          <button class="btn btn--primary" type="submit">Save event</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

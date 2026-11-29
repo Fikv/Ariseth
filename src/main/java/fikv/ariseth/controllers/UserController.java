@@ -2,6 +2,7 @@ package fikv.ariseth.controllers;
 
 import fikv.ariseth.dtos.LoginResponse;
 import fikv.ariseth.dtos.UserRequestDTO;
+import fikv.ariseth.dtos.UserResponse;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,8 +21,9 @@ public class UserController {
 	}
 
 	@PostMapping("/register")
-	public User register(@RequestBody UserRequestDTO user) {
-		return userService.create(user);
+	public UserResponse register(@RequestBody UserRequestDTO user) {
+		User created = userService.create(user);
+		return new UserResponse(created.getId(), created.getLogin(), created.getEmail());
 	}
 
 	@PostMapping("/login")

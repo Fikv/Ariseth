@@ -1,0 +1,38 @@
+<div class="crumbs">
+  <span class="crumbs__root">Ariseth</span>
+  <span class="crumbs__sep">/</span>
+  <span class="crumbs__current">{{ crumb }}</span>
+</div>
+
+<div class="head">
+  <h1 class="title-xl head__title">{{ title }}</h1>
+
+  <div class="head__actions">
+    <label class="search inset">
+      <svg lucideSearch size="18" strokeWidth="1.8"></svg>
+      <input
+        type="search"
+        [placeholder]="searchPlaceholder"
+        [attr.aria-label]="searchPlaceholder"
+        (input)="onSearch($event)"
+      >
+    </label>
+
+    <button
+      type="button"
+      class="btn btn--secondary btn--icon btn--lg bell"
+      aria-label="Notifications"
+      title="Notifications"
+      (click)="notificationsClick.emit()"
+    >
+      <svg lucideBell size="19" strokeWidth="1.8"></svg>
+      @if (hasNotifications) {
+        <span class="dot bell__dot" aria-hidden="true"></span>
+      }
+    </button>
+
+    <div class="head__cta">
+      <ng-content></ng-content>
+    </div>
+  </div>
+</div>

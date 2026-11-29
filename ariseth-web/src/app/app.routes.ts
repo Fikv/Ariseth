@@ -2,8 +2,15 @@ import { Routes } from '@angular/router';
 import { LoginViewComponent } from './features/auth/page/login-view/login-view.component'
 import { loginGuard } from './core/auth/login.guard';
 import { authGuard } from './core/auth/auth.guard';
+import { AppShellComponent } from './shared/app-shell/app-shell.component';
 import { HomeComponent } from './features/home/home.component';
 import { OkabberComponent } from './features/okabber/okabber.component';
+import { TasksComponent } from './features/tasks/tasks.component';
+import { VaultComponent } from './features/vault/vault.component';
+import { HabitsComponent } from './features/habits/habits.component';
+import { SettingsComponent } from './features/settings/settings.component';
+import { ComingSoonComponent } from './features/coming-soon/coming-soon.component';
+
 export const routes: Routes = [
   {
     path: 'login',
@@ -11,29 +18,24 @@ export const routes: Routes = [
     canActivate: [loginGuard]
   },
   {
-    path: 'home',
-    component: HomeComponent,
-    canActivate: [authGuard]
-  },
-  {
-    path: 'planner',
-    component: OkabberComponent,
-    canActivate: [authGuard]
-  },
-  {
-    path: 'dashboard',
-    redirectTo: 'home',
-    pathMatch: 'full'
-  },
-  {
-    path: 'okabber',
-    redirectTo: 'planner',
-    pathMatch: 'full'
-  },
-  {
     path: '',
-    redirectTo: 'home',
-    pathMatch: 'full'
+    component: AppShellComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: 'home', component: HomeComponent, title: 'Home · Ariseth' },
+      { path: 'planner', component: OkabberComponent, title: 'Planner · Ariseth' },
+      { path: 'tasks', component: TasksComponent, title: 'Tasks · Ariseth' },
+      { path: 'vault', component: VaultComponent, title: 'Vault · Ariseth' },
+      { path: 'habits', component: HabitsComponent, title: 'Habits · Ariseth' },
+      { path: 'settings', component: SettingsComponent, title: 'Settings · Ariseth' },
+      { path: 'notes', component: ComingSoonComponent, data: { titleKey: 'nav.notes' }, title: 'Notes · Ariseth' },
+      { path: 'goals', component: ComingSoonComponent, data: { titleKey: 'nav.goals' }, title: 'Goals · Ariseth' },
+      { path: 'journal', component: ComingSoonComponent, data: { titleKey: 'nav.journal' }, title: 'Journal · Ariseth' },
+      { path: 'support', component: ComingSoonComponent, data: { titleKey: 'nav.support' }, title: 'Support · Ariseth' },
+      { path: 'dashboard', redirectTo: 'home', pathMatch: 'full' },
+      { path: 'okabber', redirectTo: 'planner', pathMatch: 'full' },
+      { path: '', redirectTo: 'home', pathMatch: 'full' }
+    ]
   },
   {
     path: '**',

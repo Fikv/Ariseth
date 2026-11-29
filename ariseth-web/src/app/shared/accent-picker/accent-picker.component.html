@@ -1,0 +1,42 @@
+<div class="swatches" role="radiogroup" aria-label="Accent color">
+  @for (preset of accentService.presets; track preset.id) {
+    <button
+      type="button"
+      class="swatch"
+      role="radio"
+      [style.--swatch]="preset.hex"
+      [class.is-active]="accentService.accent() === preset.hex"
+      [attr.aria-checked]="accentService.accent() === preset.hex"
+      [attr.aria-label]="preset.name"
+      [title]="preset.name"
+      (click)="select(preset.hex)"
+    >
+      @if (!compact && accentService.accent() === preset.hex) {
+        <svg lucideCheck size="14" strokeWidth="2.5"></svg>
+      }
+    </button>
+  }
+
+  <label
+    class="swatch swatch--custom"
+    [class.is-active]="accentService.isCustom()"
+    [style.--swatch]="accentService.isCustom() ? accentService.accent() : null"
+    title="Custom color"
+  >
+    <input
+      type="color"
+      aria-label="Custom accent color"
+      [value]="accentService.accent().toLowerCase()"
+      (input)="onCustom($event)"
+    >
+    @if (!accentService.isCustom()) {
+      <svg lucidePlus [size]="compact ? 10 : 14" strokeWidth="2.5"></svg>
+    }
+  </label>
+</div>
+
+@if (!compact) {
+  <span class="current mono-label">
+    {{ accentService.preset()?.name ?? 'Custom' }} · {{ accentService.accent() }}
+  </span>
+}
