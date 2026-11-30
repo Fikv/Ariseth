@@ -136,60 +136,72 @@
           </div>
         </div>
 
-        <form class="dbx-form" (submit)="saveDropboxConfig($event)">
-          <label class="mono-label" for="dbx-key">{{ 'settings.dropboxAppKey' | t }}</label>
-          <input
-            id="dbx-key"
-            class="input"
-            autocomplete="off"
-            [value]="dbxKey()"
-            (input)="dbxKey.set(inputValue($event))"
-            placeholder="xxxxxxxx"
-          >
+        <!-- Primary: OAuth login / sync -->
+        <div class="row-gap">
+          @if (dropbox()?.connected) {
+            <button type="button" class="btn btn--primary btn--lg grow" [disabled]="dropboxBusy()" (click)="syncDropbox()">
+              {{ 'settings.dropboxSync' | t }}
+            </button>
+            <button type="button" class="btn btn--secondary grow" [disabled]="dropboxBusy()" (click)="disconnectDropbox()">
+              {{ 'settings.dropboxDisconnect' | t }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn btn--primary btn--lg btn--block"
+              [disabled]="dropboxBusy() || !canConnectDropbox()"
+              (click)="connectDropbox()"
+            >
+              {{ 'settings.dropboxConnect' | t }}
+            </button>
+            @if (!canConnectDropbox()) {
+              <p class="text-muted" style="margin: 0">{{ 'settings.dropboxNeedCreds' | t }}</p>
+            }
+          }
+        </div>
 
-          <label class="mono-label" for="dbx-secret">{{ 'settings.dropboxAppSecret' | t }}</label>
-          <input
-            id="dbx-secret"
-            class="input"
-            type="password"
-            autocomplete="off"
-            [value]="dbxSecret()"
-            (input)="dbxSecret.set(inputValue($event))"
-            [placeholder]="dbxHasSecret() ? '•••••••• (leave blank to keep)' : 'xxxxxxxx'"
-          >
+        <!-- Keep key variant -->
+        <button type="button" class="btn btn--ghost btn--sm" (click)="dbxKeysOpen.update(v => !v)">
+          {{ dbxKeysOpen() ? ('settings.dropboxHideKeys' | t) : ('settings.dropboxShowKeys' | t) }}
+        </button>
 
-          <label class="mono-label" for="dbx-root">{{ 'settings.dropboxRoot' | t }}</label>
-          <input
-            id="dbx-root"
-            class="input"
-            [value]="dbxRoot()"
-            (input)="dbxRoot.set(inputValue($event))"
-            placeholder="/DropsyncFiles"
-          >
+        @if (dbxKeysOpen()) {
+          <form class="dbx-form" (submit)="saveDropboxConfig($event)">
+            <label class="mono-label" for="dbx-key">{{ 'settings.dropboxAppKey' | t }}</label>
+            <input
+              id="dbx-key"
+              class="input"
+              autocomplete="off"
+              [value]="dbxKey()"
+              (input)="dbxKey.set(inputValue($event))"
+              placeholder="xxxxxxxx"
+            >
 
-          <div class="row-gap" style="margin-top: 4px">
-            <button type="submit" class="btn btn--secondary grow" [disabled]="dropboxBusy()">
+            <label class="mono-label" for="dbx-secret">{{ 'settings.dropboxAppSecret' | t }}</label>
+            <input
+              id="dbx-secret"
+              class="input"
+              type="password"
+              autocomplete="off"
+              [value]="dbxSecret()"
+              (input)="dbxSecret.set(inputValue($event))"
+              [placeholder]="dbxHasSecret() ? '•••••••• (leave blank to keep)' : 'xxxxxxxx'"
+            >
+
+            <label class="mono-label" for="dbx-root">{{ 'settings.dropboxRoot' | t }}</label>
+            <input
+              id="dbx-root"
+              class="input"
+              [value]="dbxRoot()"
+              (input)="dbxRoot.set(inputValue($event))"
+              placeholder="/DropsyncFiles"
+            >
+
+            <button type="submit" class="btn btn--secondary" [disabled]="dropboxBusy()">
               {{ 'settings.dropboxSave' | t }}
             </button>
-            @if (dropbox()?.connected) {
-              <button type="button" class="btn btn--primary grow" [disabled]="dropboxBusy()" (click)="syncDropbox()">
-                {{ 'settings.dropboxSync' | t }}
-              </button>
-              <button type="button" class="btn btn--ghost grow" [disabled]="dropboxBusy()" (click)="disconnectDropbox()">
-                {{ 'settings.dropboxDisconnect' | t }}
-              </button>
-            } @else {
-              <button
-                type="button"
-                class="btn btn--primary grow"
-                [disabled]="dropboxBusy() || !canConnectDropbox()"
-                (click)="connectDropbox()"
-              >
-                {{ 'settings.dropboxConnect' | t }}
-              </button>
-            }
-          </div>
-        </form>
+          </form>
+        }
       </section>
     </div>
 
