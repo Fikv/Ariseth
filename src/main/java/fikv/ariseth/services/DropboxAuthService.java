@@ -112,13 +112,16 @@ public class DropboxAuthService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "App secret is required");
 		}
 
-		String root = req.rootPath() == null ? properties.getRootPath() : req.rootPath().trim();
-		if (root.isEmpty()) {
-			root = "";
-		} else if (!root.startsWith("/")) {
-			root = "/" + root;
+		String rootRaw = req.rootPath() == null ? properties.getRootPath() : req.rootPath().trim();
+		final String rootPath;
+		if (rootRaw.isEmpty()) {
+			rootPath = "";
+		} else if (!rootRaw.startsWith("/")) {
+			rootPath = "/" + rootRaw;
+		} else {
+			rootPath = rootRaw;
 		}
-		settings.setRootPath(root);
+		settings.setRootPath(rootPath);
 
 		String redirect = req.redirectUri() == null || req.redirectUri().isBlank()
 				? properties.getRedirectUri()
@@ -127,7 +130,7 @@ public class DropboxAuthService {
 		appSettings.save(settings);
 
 		connections.findByUserId(user.getId()).ifPresent(conn -> {
-			conn.setRootPath(root);
+			conn.setRootPath(rootPath);
 			connections.save(conn);
 		});
 
