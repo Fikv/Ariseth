@@ -40,6 +40,11 @@ services:
       SERVER_PORT: "8080"
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75 -XX:+UseG1GC}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
+      DROPBOX_APP_KEY: ${DROPBOX_APP_KEY:-}
+      DROPBOX_APP_SECRET: ${DROPBOX_APP_SECRET:-}
+      DROPBOX_REDIRECT_URI: ${DROPBOX_REDIRECT_URI:-http://localhost:8080/api/v1/integrations/dropbox/callback}
+      DROPBOX_ROOT_PATH: ${DROPBOX_ROOT_PATH:-/DropsyncFiles}
+      DROPBOX_FRONTEND_REDIRECT: ${DROPBOX_FRONTEND_REDIRECT:-http://localhost:4200/settings}
     ports:
       - "${APP_PORT:-8080}:8080"
     networks:

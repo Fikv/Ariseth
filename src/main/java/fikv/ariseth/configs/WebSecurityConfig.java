@@ -35,7 +35,11 @@ public class WebSecurityConfig {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(request -> request
-						.requestMatchers("/api/v1/users/register", "/api/v1/users/login").permitAll()
+						.requestMatchers(
+								"/api/v1/users/register",
+								"/api/v1/users/login",
+								"/api/v1/integrations/dropbox/callback"
+						).permitAll()
                         .anyRequest().authenticated())
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

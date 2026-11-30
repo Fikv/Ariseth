@@ -1,9 +1,20 @@
 import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnDestroy, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnDestroy,
+  PLATFORM_ID,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideBell,
   LucideCheck,
+  LucideCloud,
   LucideCode,
   LucideDynamicIcon,
   LucideFlame,
@@ -25,6 +36,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 import { AccentPickerComponent } from '../../shared/accent-picker/accent-picker.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { CurrentUserService } from '../../shared/user/current-user.service';
+import { DropboxStatus, NoteService } from '../notes/note.service';
 import {
   AppearancePrefsService,
   FONT_MAX,
@@ -62,6 +74,7 @@ const DEFAULT_NOTIFY: NotificationPrefs = {
     AccentPickerComponent,
     LucideDynamicIcon,
     LucideCheck,
+    LucideCloud,
     LucidePencil,
     LucideLogOut,
     LucideShield,
@@ -76,6 +89,9 @@ const DEFAULT_NOTIFY: NotificationPrefs = {
 export class SettingsComponent implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly notesApi = inject(NoteService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private savedTimer?: ReturnType<typeof setTimeout>;
 
@@ -83,6 +99,10 @@ export class SettingsComponent implements OnDestroy {
   readonly theme = inject(ThemeService);
   readonly accent = inject(AccentService);
   readonly prefs = inject(AppearancePrefsService);
+
+  readonly dropbox = signal<DropboxStatus | null>(null);
+  readonly dropboxBusy = signal(false);
+  readonly dropboxMessage = signal<string | null>(null);
 
   readonly fontMin = FONT_MIN;
   readonly fontMax = FONT_MAX;
@@ -146,6 +166,78 @@ export class SettingsComponent implements OnDestroy {
   ];
 
   readonly saved = signal(false);
+
+  constructor() {
+    if (this.isBrowser) {
+      const params = this.route.snapshot.queryParamMap;
+      const dbx = params.get('dropbox');
+      if (dbx === 'ok') this.dropboxMessage.set('ok');
+      else if (dbx === 'error') this.dropboxMessage.set(params.get('reason') ?? 'error');
+      this.refreshDropbox();
+    }
+  }
+
+  connectDropbox(): void {
+    this.dropboxBusy.set(true);
+    this.notesApi
+      .authorizeUrl()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ url }) => {
+          window.location.href = url;
+        },
+        error: err => {
+          this.dropboxBusy.set(false);
+          this.dropboxMessage.set(err?.error?.message ?? 'Authorize failed');
+        }
+      });
+  }
+
+  syncDropbox(): void {
+    this.dropboxBusy.set(true);
+    this.notesApi
+      .sync()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: r => {
+          this.dropboxBusy.set(false);
+          this.dropboxMessage.set(`Synced ${r.upserted} notes`);
+          this.refreshDropbox();
+        },
+        error: err => {
+          this.dropboxBusy.set(false);
+          this.dropboxMessage.set(err?.error?.message ?? 'Sync failed');
+        }
+      });
+  }
+
+  disconnectDropbox(): void {
+    this.dropboxBusy.set(true);
+    this.notesApi
+      .disconnect()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.dropboxBusy.set(false);
+          this.dropboxMessage.set(null);
+          this.refreshDropbox();
+        },
+        error: () => {
+          this.dropboxBusy.set(false);
+          this.dropboxMessage.set('Disconnect failed');
+        }
+      });
+  }
+
+  private refreshDropbox(): void {
+    this.notesApi
+      .dropboxStatus()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: s => this.dropbox.set(s),
+        error: () => this.dropbox.set(null)
+      });
+  }
 
   // ---- profile ----
   startEditProfile(): void {

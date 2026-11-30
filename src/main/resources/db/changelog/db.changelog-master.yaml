@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/002-create-day-planner-table.yaml
   - include:
       file: db/changelog/changes/003-add-task-tag.yaml
+  - include:
+      file: db/changelog/changes/004-notes-dropbox.yaml
