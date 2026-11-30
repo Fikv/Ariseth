@@ -28,6 +28,22 @@ export interface DropboxStatus {
   noteCount: number;
 }
 
+export interface DropboxConfig {
+  configured: boolean;
+  appKey: string;
+  hasSecret: boolean;
+  rootPath: string;
+  redirectUri: string;
+  source: string;
+}
+
+export interface DropboxConfigWrite {
+  appKey: string;
+  appSecret?: string;
+  rootPath?: string;
+  redirectUri?: string;
+}
+
 export interface DropboxSyncResult {
   upserted: number;
   skipped: number;
@@ -51,6 +67,14 @@ export class NoteService {
 
   dropboxStatus(): Observable<DropboxStatus> {
     return this.http.get<DropboxStatus>(`${this.dropboxBase}/status`);
+  }
+
+  dropboxConfig(): Observable<DropboxConfig> {
+    return this.http.get<DropboxConfig>(`${this.dropboxBase}/config`);
+  }
+
+  saveDropboxConfig(body: DropboxConfigWrite): Observable<DropboxConfig> {
+    return this.http.put<DropboxConfig>(`${this.dropboxBase}/config`, body);
   }
 
   authorizeUrl(): Observable<{ url: string }> {

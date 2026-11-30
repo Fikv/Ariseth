@@ -6,6 +6,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -13,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.view.RedirectView;
 
 import fikv.ariseth.configs.DropboxProperties;
+import fikv.ariseth.dtos.DropboxConfigRequest;
+import fikv.ariseth.dtos.DropboxConfigResponse;
 import fikv.ariseth.dtos.DropboxStatusResponse;
 import fikv.ariseth.dtos.DropboxSyncResponse;
 import fikv.ariseth.services.DropboxAuthService;
@@ -35,6 +39,16 @@ public class DropboxController {
 	@GetMapping("/status")
 	public DropboxStatusResponse status() {
 		return auth.status();
+	}
+
+	@GetMapping("/config")
+	public DropboxConfigResponse config() {
+		return auth.getConfig();
+	}
+
+	@PutMapping("/config")
+	public DropboxConfigResponse saveConfig(@RequestBody DropboxConfigRequest body) {
+		return auth.saveConfig(body);
 	}
 
 	@GetMapping("/authorize")

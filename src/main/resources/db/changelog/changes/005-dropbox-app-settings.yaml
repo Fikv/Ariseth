@@ -1,0 +1,55 @@
+databaseChangeLog:
+  - changeSet:
+      id: 5
+      author: fikv
+      comment: per-user Dropbox app key/secret editable from Settings UI
+      changes:
+        - createTable:
+            tableName: dropbox_app_settings
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: int
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: app_key
+                  type: varchar(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: app_secret
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: root_path
+                  type: varchar(512)
+                  defaultValue: /DropsyncFiles
+                  constraints:
+                    nullable: false
+              - column:
+                  name: redirect_uri
+                  type: varchar(512)
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: dropbox_app_settings
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_dropbox_app_settings_user
+            onDelete: CASCADE

@@ -103,6 +103,19 @@ export class SettingsComponent implements OnDestroy {
   readonly dropbox = signal<DropboxStatus | null>(null);
   readonly dropboxBusy = signal(false);
   readonly dropboxMessage = signal<string | null>(null);
+  readonly dbxKey = signal('');
+  readonly dbxSecret = signal('');
+  readonly dbxRoot = signal('/DropsyncFiles');
+  readonly dbxHasSecret = signal(false);
+  readonly dropboxOk = computed(() => {
+    const m = this.dropboxMessage();
+    return m === 'ok' || (m != null && m.startsWith('Synced')) || m === 'Credentials saved';
+  });
+  readonly canConnectDropbox = computed(() => {
+    const s = this.dropbox();
+    if (s?.configured) return true;
+    return this.dbxKey().trim().length > 0 && (this.dbxSecret().trim().length > 0 || this.dbxHasSecret());
+  });
 
   readonly fontMin = FONT_MIN;
   readonly fontMax = FONT_MAX;
@@ -177,18 +190,79 @@ export class SettingsComponent implements OnDestroy {
     }
   }
 
-  connectDropbox(): void {
+  saveDropboxConfig(event?: Event): void {
+    event?.preventDefault();
+    const key = this.dbxKey().trim();
+    if (!key) {
+      this.dropboxMessage.set('App key is required');
+      return;
+    }
+    const secret = this.dbxSecret().trim();
+    if (!secret && !this.dbxHasSecret()) {
+      this.dropboxMessage.set('App secret is required');
+      return;
+    }
     this.dropboxBusy.set(true);
     this.notesApi
-      .authorizeUrl()
+      .saveDropboxConfig({
+        appKey: key,
+        appSecret: secret || undefined,
+        rootPath: this.dbxRoot().trim()
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ url }) => {
-          window.location.href = url;
+        next: cfg => {
+          this.dropboxBusy.set(false);
+          this.dbxSecret.set('');
+          this.dbxHasSecret.set(cfg.hasSecret);
+          this.dbxKey.set(cfg.appKey);
+          this.dbxRoot.set(cfg.rootPath);
+          this.dropboxMessage.set('Credentials saved');
+          this.refreshDropbox();
         },
         error: err => {
           this.dropboxBusy.set(false);
-          this.dropboxMessage.set(err?.error?.message ?? 'Authorize failed');
+          this.dropboxMessage.set(err?.error?.message ?? 'Save failed');
+        }
+      });
+  }
+
+  connectDropbox(): void {
+    const runAuthorize = () => {
+      this.notesApi
+        .authorizeUrl()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: ({ url }) => {
+            window.location.href = url;
+          },
+          error: err => {
+            this.dropboxBusy.set(false);
+            this.dropboxMessage.set(err?.error?.message ?? 'Authorize failed');
+          }
+        });
+    };
+
+    this.dropboxBusy.set(true);
+    if (this.dropbox()?.configured) {
+      runAuthorize();
+      return;
+    }
+    // Save draft credentials first, then OAuth
+    const key = this.dbxKey().trim();
+    const secret = this.dbxSecret().trim();
+    this.notesApi
+      .saveDropboxConfig({
+        appKey: key,
+        appSecret: secret || undefined,
+        rootPath: this.dbxRoot().trim()
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => runAuthorize(),
+        error: err => {
+          this.dropboxBusy.set(false);
+          this.dropboxMessage.set(err?.error?.message ?? 'Save failed');
         }
       });
   }
@@ -236,6 +310,19 @@ export class SettingsComponent implements OnDestroy {
       .subscribe({
         next: s => this.dropbox.set(s),
         error: () => this.dropbox.set(null)
+      });
+    this.notesApi
+      .dropboxConfig()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: cfg => {
+          this.dbxKey.set(cfg.appKey ?? '');
+          this.dbxRoot.set(cfg.rootPath || '/DropsyncFiles');
+          this.dbxHasSecret.set(cfg.hasSecret);
+        },
+        error: () => {
+          /* ignore */
+        }
       });
   }
 

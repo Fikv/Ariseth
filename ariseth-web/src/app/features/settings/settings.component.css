@@ -39,6 +39,16 @@
   gap: 12px;
 }
 
+.dbx-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dbx-form .mono-label {
+  margin-top: 4px;
+}
+
 .row-gap {
   display: flex;
   align-items: center;

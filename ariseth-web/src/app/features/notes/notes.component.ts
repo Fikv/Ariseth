@@ -9,7 +9,7 @@ import {
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   LucideCloud,
   LucideFileText,
@@ -30,6 +30,7 @@ import { NoteDetail, NoteService, NoteSummary } from './note.service';
 })
 export class NotesComponent {
   private readonly api = inject(NoteService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -38,8 +39,10 @@ export class NotesComponent {
   readonly query = signal('');
   readonly loading = signal(true);
   readonly syncing = signal(false);
+  readonly connecting = signal(false);
   readonly error = signal<string | null>(null);
   readonly connected = signal(false);
+  readonly configured = signal(false);
   readonly noteCount = signal(0);
 
   readonly filtered = computed(() => {
@@ -62,6 +65,28 @@ export class NotesComponent {
       .subscribe({
         next: detail => this.selected.set(detail),
         error: () => this.error.set('Could not load note')
+      });
+  }
+
+  connect(): void {
+    if (!this.configured()) {
+      this.error.set(null);
+      void this.router.navigate(['/settings'], { fragment: 'integrations' });
+      return;
+    }
+    this.connecting.set(true);
+    this.error.set(null);
+    this.api
+      .authorizeUrl()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ url }) => {
+          window.location.href = url;
+        },
+        error: err => {
+          this.connecting.set(false);
+          this.error.set(err?.error?.message ?? 'Could not start Dropbox connect');
+        }
       });
   }
 
@@ -91,9 +116,13 @@ export class NotesComponent {
       .subscribe({
         next: s => {
           this.connected.set(s.connected);
+          this.configured.set(s.configured);
           this.noteCount.set(s.noteCount);
         },
-        error: () => this.connected.set(false)
+        error: () => {
+          this.connected.set(false);
+          this.configured.set(false);
+        }
       });
 
     this.api

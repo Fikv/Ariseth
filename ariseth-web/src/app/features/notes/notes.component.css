@@ -10,6 +10,12 @@
   max-width: 520px;
 }
 
+.row-gap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .notes-layout {
   display: grid;
   grid-template-columns: minmax(240px, 340px) 1fr;

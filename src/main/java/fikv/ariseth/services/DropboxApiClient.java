@@ -15,46 +15,42 @@ import org.springframework.web.client.RestClientResponseException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import fikv.ariseth.configs.DropboxProperties;
-
 @Component
 public class DropboxApiClient {
 
-	private final DropboxProperties properties;
 	private final RestClient rest;
 	private final ObjectMapper mapper;
 
-	public DropboxApiClient(DropboxProperties properties, ObjectMapper mapper) {
-		this.properties = properties;
+	public DropboxApiClient(ObjectMapper mapper) {
 		this.mapper = mapper;
 		this.rest = RestClient.create();
 	}
 
-	public String buildAuthorizeUrl(String state) {
+	public String buildAuthorizeUrl(DropboxAppCreds creds, String state) {
 		return "https://www.dropbox.com/oauth2/authorize"
-				+ "?client_id=" + enc(properties.getAppKey())
+				+ "?client_id=" + enc(creds.appKey())
 				+ "&response_type=code"
 				+ "&token_access_type=offline"
-				+ "&redirect_uri=" + enc(properties.getRedirectUri())
+				+ "&redirect_uri=" + enc(creds.redirectUri())
 				+ "&state=" + enc(state);
 	}
 
-	public TokenResult exchangeCode(String code) {
+	public TokenResult exchangeCode(DropboxAppCreds creds, String code) {
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 		form.add("code", code);
 		form.add("grant_type", "authorization_code");
-		form.add("client_id", properties.getAppKey());
-		form.add("client_secret", properties.getAppSecret());
-		form.add("redirect_uri", properties.getRedirectUri());
+		form.add("client_id", creds.appKey());
+		form.add("client_secret", creds.appSecret());
+		form.add("redirect_uri", creds.redirectUri());
 		return postToken(form);
 	}
 
-	public TokenResult refresh(String refreshToken) {
+	public TokenResult refresh(DropboxAppCreds creds, String refreshToken) {
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 		form.add("grant_type", "refresh_token");
 		form.add("refresh_token", refreshToken);
-		form.add("client_id", properties.getAppKey());
-		form.add("client_secret", properties.getAppSecret());
+		form.add("client_id", creds.appKey());
+		form.add("client_secret", creds.appSecret());
 		return postToken(form);
 	}
 
