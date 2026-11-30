@@ -47,6 +47,33 @@ public class JWTService {
 
     }
 
+    /** Short-lived signed state for Dropbox OAuth (10 minutes). */
+    public String generateOAuthState(String login) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("purpose", "dropbox_oauth");
+        return Jwts.builder()
+                .claims()
+                .add(claims)
+                .subject(login)
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(new Date(System.currentTimeMillis() + 10L * 60 * 1000))
+                .and()
+                .signWith(getKey())
+                .compact();
+    }
+
+    public String extractOAuthLogin(String state) {
+        Claims claims = extractAllClaims(state);
+        Object purpose = claims.get("purpose");
+        if (!"dropbox_oauth".equals(purpose)) {
+            throw new IllegalArgumentException("Invalid OAuth state");
+        }
+        if (claims.getExpiration().before(new Date())) {
+            throw new IllegalArgumentException("OAuth state expired");
+        }
+        return claims.getSubject();
+    }
+
     private SecretKey getKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
         return Keys.hmacShaKeyFor(keyBytes);

@@ -1,0 +1,150 @@
+databaseChangeLog:
+  - changeSet:
+      id: 4
+      author: fikv
+      comment: notes store + dropbox oauth connection for Obsidian sync
+      changes:
+        - createTable:
+            tableName: dropbox_connections
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: int
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: account_id
+                  type: varchar(64)
+              - column:
+                  name: access_token
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: refresh_token
+                  type: text
+              - column:
+                  name: expires_at
+                  type: timestamp
+              - column:
+                  name: cursor_token
+                  type: text
+              - column:
+                  name: root_path
+                  type: varchar(512)
+                  defaultValue: /DropsyncFiles
+                  constraints:
+                    nullable: false
+              - column:
+                  name: connected_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_sync_at
+                  type: timestamp
+              - column:
+                  name: last_sync_error
+                  type: varchar(500)
+
+        - addForeignKeyConstraint:
+            baseTableName: dropbox_connections
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_dropbox_connections_user
+            onDelete: CASCADE
+
+        - createTable:
+            tableName: notes
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: path
+                  type: varchar(1024)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: body
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content_hash
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: dropbox_rev
+                  type: varchar(64)
+              - column:
+                  name: dropbox_modified
+                  type: timestamp
+              - column:
+                  name: tags
+                  type: varchar(500)
+              - column:
+                  name: created_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: notes
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_notes_user
+            onDelete: CASCADE
+
+        - addUniqueConstraint:
+            tableName: notes
+            columnNames: user_id, path
+            constraintName: uq_notes_user_path
+
+        - createIndex:
+            tableName: notes
+            indexName: idx_notes_user_title
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: title

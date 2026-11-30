@@ -38,7 +38,8 @@ export const commonDict: DictPair = {
     'common.comingSoon': 'Coming soon',
     'common.comingSoonBody': 'This section is still being built. Check back soon.',
     'common.comingSoonTitle': '{name} is on its way',
-    'common.backHome': 'Back to Home'
+    'common.backHome': 'Back to Home',
+    'common.loading': 'Loading…'
   },
   pl: {
     'common.search': 'Szukaj',
@@ -77,6 +78,7 @@ export const commonDict: DictPair = {
     'common.comingSoon': 'Wkrótce',
     'common.comingSoonBody': 'Ta sekcja jest jeszcze w budowie. Wróć wkrótce.',
     'common.comingSoonTitle': '{name} już w drodze',
-    'common.backHome': 'Wróć do Startu'
+    'common.backHome': 'Wróć do Startu',
+    'common.loading': 'Ładowanie…'
   }
 };

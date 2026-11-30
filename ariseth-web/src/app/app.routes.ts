@@ -10,6 +10,7 @@ import { VaultComponent } from './features/vault/vault.component';
 import { HabitsComponent } from './features/habits/habits.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { ComingSoonComponent } from './features/coming-soon/coming-soon.component';
+import { NotesComponent } from './features/notes/notes.component';
 
 export const routes: Routes = [
   {
@@ -28,7 +29,7 @@ export const routes: Routes = [
       { path: 'vault', component: VaultComponent, title: 'Vault · Ariseth' },
       { path: 'habits', component: HabitsComponent, title: 'Habits · Ariseth' },
       { path: 'settings', component: SettingsComponent, title: 'Settings · Ariseth' },
-      { path: 'notes', component: ComingSoonComponent, data: { titleKey: 'nav.notes' }, title: 'Notes · Ariseth' },
+      { path: 'notes', component: NotesComponent, title: 'Notes · Ariseth' },
       { path: 'goals', component: ComingSoonComponent, data: { titleKey: 'nav.goals' }, title: 'Goals · Ariseth' },
       { path: 'journal', component: ComingSoonComponent, data: { titleKey: 'nav.journal' }, title: 'Journal · Ariseth' },
       { path: 'support', component: ComingSoonComponent, data: { titleKey: 'nav.support' }, title: 'Support · Ariseth' },

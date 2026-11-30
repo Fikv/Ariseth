@@ -108,6 +108,54 @@
           </button>
         }
       </section>
+
+      <!-- Integrations -->
+      <section class="card card--pad integrations" id="integrations">
+        <div class="card-head">
+          <h2 class="title-md">{{ 'settings.integrations' | t }}</h2>
+          <svg class="text-sub" lucideCloud size="19" strokeWidth="1.7"></svg>
+        </div>
+
+        <div class="setting">
+          <div class="setting__text">
+            <span class="setting__title">{{ 'settings.dropbox' | t }}</span>
+            <span class="setting__hint">
+              @if (dropbox()?.connected) {
+                {{ 'settings.dropboxConnected' | t }}
+                @if (dropbox()?.rootPath) { · {{ dropbox()!.rootPath }} }
+                @if (dropbox()?.noteCount != null) { · {{ dropbox()!.noteCount }} notes }
+              } @else if (dropbox() && !dropbox()!.configured) {
+                {{ 'settings.dropboxNotConfigured' | t }}
+              } @else {
+                {{ 'settings.dropboxHint' | t }}
+              }
+            </span>
+            @if (dropboxMessage()) {
+              <span class="setting__hint" [class.text-accent]="dropboxMessage() === 'ok'">{{ dropboxMessage() }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="row-gap" style="margin-top: 12px">
+          @if (dropbox()?.connected) {
+            <button type="button" class="btn btn--primary grow" [disabled]="dropboxBusy()" (click)="syncDropbox()">
+              {{ 'settings.dropboxSync' | t }}
+            </button>
+            <button type="button" class="btn btn--secondary grow" [disabled]="dropboxBusy()" (click)="disconnectDropbox()">
+              {{ 'settings.dropboxDisconnect' | t }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn btn--primary btn--lg btn--block"
+              [disabled]="dropboxBusy() || (dropbox() !== null && !dropbox()!.configured)"
+              (click)="connectDropbox()"
+            >
+              {{ 'settings.dropboxConnect' | t }}
+            </button>
+          }
+        </div>
+      </section>
     </div>
 
     <div class="col col--right">
