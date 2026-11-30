@@ -10,9 +10,13 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import fikv.ariseth.configs.DropboxProperties;
+import fikv.ariseth.dtos.DropboxConfigRequest;
+import fikv.ariseth.dtos.DropboxConfigResponse;
 import fikv.ariseth.dtos.DropboxStatusResponse;
+import fikv.ariseth.entities.DropboxAppSettings;
 import fikv.ariseth.entities.DropboxConnection;
 import fikv.ariseth.entities.User;
+import fikv.ariseth.repositories.DropboxAppSettingsRepository;
 import fikv.ariseth.repositories.DropboxConnectionRepository;
 import fikv.ariseth.repositories.NoteRepository;
 import fikv.ariseth.repositories.UserRepository;
@@ -24,6 +28,7 @@ public class DropboxAuthService {
 	private final DropboxProperties properties;
 	private final DropboxApiClient api;
 	private final DropboxConnectionRepository connections;
+	private final DropboxAppSettingsRepository appSettings;
 	private final NoteRepository notes;
 	private final CurrentUserService currentUserService;
 	private final UserRepository userRepository;
@@ -33,6 +38,7 @@ public class DropboxAuthService {
 			DropboxProperties properties,
 			DropboxApiClient api,
 			DropboxConnectionRepository connections,
+			DropboxAppSettingsRepository appSettings,
 			NoteRepository notes,
 			CurrentUserService currentUserService,
 			UserRepository userRepository,
@@ -41,6 +47,7 @@ public class DropboxAuthService {
 		this.properties = properties;
 		this.api = api;
 		this.connections = connections;
+		this.appSettings = appSettings;
 		this.notes = notes;
 		this.currentUserService = currentUserService;
 		this.userRepository = userRepository;
@@ -48,15 +55,96 @@ public class DropboxAuthService {
 	}
 
 	@Transactional(readOnly = true)
+	public DropboxAppCreds resolveCreds(User user) {
+		var saved = appSettings.findByUserId(user.getId());
+		if (saved.isPresent()) {
+			DropboxAppSettings s = saved.get();
+			String redirect = blankTo(s.getRedirectUri(), properties.getRedirectUri());
+			String root = blankTo(s.getRootPath(), properties.getRootPath());
+			return new DropboxAppCreds(
+					s.getAppKey(),
+					s.getAppSecret(),
+					redirect,
+					root,
+					properties.getFrontendRedirect(),
+					"ui"
+			);
+		}
+		return new DropboxAppCreds(
+				properties.getAppKey(),
+				properties.getAppSecret(),
+				properties.getRedirectUri(),
+				properties.getRootPath(),
+				properties.getFrontendRedirect(),
+				properties.isConfigured() ? "env" : "none"
+		);
+	}
+
+	@Transactional(readOnly = true)
+	public DropboxConfigResponse getConfig() {
+		User user = currentUserService.requireUser();
+		DropboxAppCreds creds = resolveCreds(user);
+		return new DropboxConfigResponse(
+				creds.isConfigured(),
+				creds.appKey() == null ? "" : creds.appKey(),
+				creds.appSecret() != null && !creds.appSecret().isBlank(),
+				creds.rootPath(),
+				creds.redirectUri(),
+				creds.source()
+		);
+	}
+
+	public DropboxConfigResponse saveConfig(DropboxConfigRequest req) {
+		User user = currentUserService.requireUser();
+		String key = req.appKey() == null ? "" : req.appKey().trim();
+		if (key.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "App key is required");
+		}
+
+		DropboxAppSettings settings = appSettings.findByUserId(user.getId()).orElseGet(DropboxAppSettings::new);
+		settings.setUser(user);
+		settings.setAppKey(key);
+
+		String secret = req.appSecret() == null ? "" : req.appSecret().trim();
+		if (!secret.isBlank()) {
+			settings.setAppSecret(secret);
+		} else if (settings.getAppSecret() == null || settings.getAppSecret().isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "App secret is required");
+		}
+
+		String root = req.rootPath() == null ? properties.getRootPath() : req.rootPath().trim();
+		if (root.isEmpty()) {
+			root = "";
+		} else if (!root.startsWith("/")) {
+			root = "/" + root;
+		}
+		settings.setRootPath(root);
+
+		String redirect = req.redirectUri() == null || req.redirectUri().isBlank()
+				? properties.getRedirectUri()
+				: req.redirectUri().trim();
+		settings.setRedirectUri(redirect);
+		appSettings.save(settings);
+
+		connections.findByUserId(user.getId()).ifPresent(conn -> {
+			conn.setRootPath(root);
+			connections.save(conn);
+		});
+
+		return getConfig();
+	}
+
+	@Transactional(readOnly = true)
 	public DropboxStatusResponse status() {
 		User user = currentUserService.requireUser();
+		DropboxAppCreds creds = resolveCreds(user);
 		var conn = connections.findByUserId(user.getId());
 		long count = notes.countByUserId(user.getId());
 		if (conn.isEmpty()) {
 			return new DropboxStatusResponse(
-					properties.isConfigured(),
+					creds.isConfigured(),
 					false,
-					properties.getRootPath(),
+					creds.rootPath(),
 					null,
 					null,
 					null,
@@ -66,7 +154,7 @@ public class DropboxAuthService {
 		}
 		DropboxConnection c = conn.get();
 		return new DropboxStatusResponse(
-				properties.isConfigured(),
+				creds.isConfigured(),
 				true,
 				c.getRootPath(),
 				c.getAccountId(),
@@ -78,15 +166,16 @@ public class DropboxAuthService {
 	}
 
 	public Map<String, String> authorizeUrl() {
-		if (!properties.isConfigured()) {
+		User user = currentUserService.requireUser();
+		DropboxAppCreds creds = resolveCreds(user);
+		if (!creds.isConfigured()) {
 			throw new ResponseStatusException(
 					HttpStatus.SERVICE_UNAVAILABLE,
-					"Dropbox is not configured (set DROPBOX_APP_KEY and DROPBOX_APP_SECRET)"
+					"Dropbox is not configured — save App key & secret in Settings first"
 			);
 		}
-		User user = currentUserService.requireUser();
 		String state = jwtService.generateOAuthState(user.getLogin());
-		return Map.of("url", api.buildAuthorizeUrl(state));
+		return Map.of("url", api.buildAuthorizeUrl(creds, state));
 	}
 
 	public String handleCallback(String code, String state) {
@@ -94,15 +183,15 @@ public class DropboxAuthService {
 		try {
 			login = jwtService.extractOAuthLogin(state);
 		} catch (Exception e) {
-			return redirect("error", "invalid_state");
+			return redirect(null, "error", "invalid_state");
 		}
-		User user = userRepository.findByLogin(login)
-				.orElse(null);
+		User user = userRepository.findByLogin(login).orElse(null);
 		if (user == null) {
-			return redirect("error", "user_not_found");
+			return redirect(null, "error", "user_not_found");
 		}
+		DropboxAppCreds creds = resolveCreds(user);
 		try {
-			DropboxApiClient.TokenResult tokens = api.exchangeCode(code);
+			DropboxApiClient.TokenResult tokens = api.exchangeCode(creds, code);
 			String accountId = api.getAccountId(tokens.accessToken());
 			DropboxConnection conn = connections.findByUserId(user.getId()).orElseGet(DropboxConnection::new);
 			conn.setUser(user);
@@ -112,15 +201,13 @@ public class DropboxAuthService {
 				conn.setRefreshToken(tokens.refreshToken());
 			}
 			conn.setExpiresAt(LocalDateTime.now().plusSeconds(Math.max(60, tokens.expiresInSeconds() - 60)));
-			if (conn.getRootPath() == null || conn.getRootPath().isBlank()) {
-				conn.setRootPath(properties.getRootPath());
-			}
+			conn.setRootPath(creds.rootPath());
 			conn.setCursorToken(null);
 			conn.setLastSyncError(null);
 			connections.save(conn);
-			return redirect("ok", null);
+			return redirect(creds, "ok", null);
 		} catch (Exception e) {
-			return redirect("error", "token_exchange");
+			return redirect(creds, "error", "token_exchange");
 		}
 	}
 
@@ -129,7 +216,6 @@ public class DropboxAuthService {
 		connections.findByUserId(user.getId()).ifPresent(connections::delete);
 	}
 
-	/** Ensure access token is valid; refresh if needed. */
 	public DropboxConnection requireFreshConnection(User user) {
 		DropboxConnection conn = connections.findByUserId(user.getId())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dropbox not connected"));
@@ -139,7 +225,8 @@ public class DropboxAuthService {
 		if (conn.getRefreshToken() == null || conn.getRefreshToken().isBlank()) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Dropbox session expired — reconnect");
 		}
-		DropboxApiClient.TokenResult tokens = api.refresh(conn.getRefreshToken());
+		DropboxAppCreds creds = resolveCreds(user);
+		DropboxApiClient.TokenResult tokens = api.refresh(creds, conn.getRefreshToken());
 		conn.setAccessToken(tokens.accessToken());
 		if (tokens.refreshToken() != null) {
 			conn.setRefreshToken(tokens.refreshToken());
@@ -148,13 +235,21 @@ public class DropboxAuthService {
 		return connections.save(conn);
 	}
 
-	private String redirect(String status, String reason) {
+	private String redirect(DropboxAppCreds creds, String status, String reason) {
+		String front = creds != null ? creds.frontendRedirect() : properties.getFrontendRedirect();
 		UriComponentsBuilder b = UriComponentsBuilder
-				.fromUriString(properties.getFrontendRedirect())
+				.fromUriString(front)
 				.queryParam("dropbox", status);
 		if (reason != null) {
 			b.queryParam("reason", reason);
 		}
 		return b.build().toUriString();
+	}
+
+	private static String blankTo(String value, String fallback) {
+		if (value == null || value.isBlank()) {
+			return fallback;
+		}
+		return value;
 	}
 }

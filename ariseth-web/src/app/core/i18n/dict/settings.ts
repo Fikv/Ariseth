@@ -17,7 +17,12 @@ export const settingsDict: DictPair = {
     'settings.dropboxDisconnect': 'Disconnect',
     'settings.dropboxSync': 'Sync now',
     'settings.dropboxConnected': 'Connected',
-    'settings.dropboxNotConfigured': 'Set DROPBOX_APP_KEY / DROPBOX_APP_SECRET on the server first'
+    'settings.dropboxNotConnected': 'Not connected yet',
+    'settings.dropboxNotConfigured': 'Enter App key & secret below, then Connect',
+    'settings.dropboxAppKey': 'App key',
+    'settings.dropboxAppSecret': 'App secret',
+    'settings.dropboxRoot': 'Vault path in Dropbox',
+    'settings.dropboxSave': 'Save credentials'
   },
   pl: {
     'settings.crumb': 'Ustawienia',
@@ -35,6 +40,11 @@ export const settingsDict: DictPair = {
     'settings.dropboxDisconnect': 'Odłącz',
     'settings.dropboxSync': 'Synchronizuj teraz',
     'settings.dropboxConnected': 'Połączono',
-    'settings.dropboxNotConfigured': 'Najpierw ustaw DROPBOX_APP_KEY / DROPBOX_APP_SECRET na serwerze'
+    'settings.dropboxNotConnected': 'Jeszcze nie połączono',
+    'settings.dropboxNotConfigured': 'Wpisz App key i secret poniżej, potem Połącz',
+    'settings.dropboxAppKey': 'App key',
+    'settings.dropboxAppSecret': 'App secret',
+    'settings.dropboxRoot': 'Ścieżka vaultu w Dropbox',
+    'settings.dropboxSave': 'Zapisz dane'
   }
 };
