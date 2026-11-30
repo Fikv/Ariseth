@@ -107,6 +107,8 @@ export class SettingsComponent implements OnDestroy {
   readonly dbxSecret = signal('');
   readonly dbxRoot = signal('/DropsyncFiles');
   readonly dbxHasSecret = signal(false);
+  /** Advanced: paste App key/secret (kept alongside env-based Connect). */
+  readonly dbxKeysOpen = signal(false);
   readonly dropboxOk = computed(() => {
     const m = this.dropboxMessage();
     return m === 'ok' || (m != null && m.startsWith('Synced')) || m === 'Credentials saved';
@@ -319,9 +321,11 @@ export class SettingsComponent implements OnDestroy {
           this.dbxKey.set(cfg.appKey ?? '');
           this.dbxRoot.set(cfg.rootPath || '/DropsyncFiles');
           this.dbxHasSecret.set(cfg.hasSecret);
+          // Open key form when nothing is configured yet so Connect can be set up
+          if (!cfg.configured) this.dbxKeysOpen.set(true);
         },
         error: () => {
-          /* ignore */
+          this.dbxKeysOpen.set(true);
         }
       });
   }

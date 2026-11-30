@@ -22,7 +22,10 @@ export const settingsDict: DictPair = {
     'settings.dropboxAppKey': 'App key',
     'settings.dropboxAppSecret': 'App secret',
     'settings.dropboxRoot': 'Vault path in Dropbox',
-    'settings.dropboxSave': 'Save credentials'
+    'settings.dropboxSave': 'Save credentials',
+    'settings.dropboxNeedCreds': 'Set App key & secret below (or DROPBOX_* in .env), then Connect.',
+    'settings.dropboxShowKeys': 'Use App key / secret…',
+    'settings.dropboxHideKeys': 'Hide App key / secret'
   },
   pl: {
     'settings.crumb': 'Ustawienia',
@@ -45,6 +48,9 @@ export const settingsDict: DictPair = {
     'settings.dropboxAppKey': 'App key',
     'settings.dropboxAppSecret': 'App secret',
     'settings.dropboxRoot': 'Ścieżka vaultu w Dropbox',
-    'settings.dropboxSave': 'Zapisz dane'
+    'settings.dropboxSave': 'Zapisz dane',
+    'settings.dropboxNeedCreds': 'Ustaw App key i secret poniżej (albo DROPBOX_* w .env), potem Połącz.',
+    'settings.dropboxShowKeys': 'Użyj App key / secret…',
+    'settings.dropboxHideKeys': 'Ukryj App key / secret'
   }
 };
