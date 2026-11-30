@@ -5,10 +5,12 @@ WORKDIR /workspace
 
 COPY --chown=gradle:gradle settings.gradle build.gradle ./
 COPY --chown=gradle:gradle gradle ./gradle
-RUN gradle --no-daemon dependencies || true
+RUN --mount=type=cache,target=/home/gradle/.gradle/caches \
+    gradle --no-daemon dependencies || true
 
 COPY --chown=gradle:gradle src ./src
-RUN gradle --no-daemon clean bootJar -x test
+RUN --mount=type=cache,target=/home/gradle/.gradle/caches \
+    gradle --no-daemon clean bootJar -x test
 
 FROM eclipse-temurin:21-jre AS runtime
 WORKDIR /app

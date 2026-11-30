@@ -70,3 +70,4 @@ pnpm-debug.log*
 # Misc
 /.env
 .env
+backups/
