@@ -1,0 +1,12 @@
+<header class="reader__head">
+  <h2 class="title-lg">{{ note().title }}</h2>
+  <p class="mono text-muted reader__path" [title]="note().path">{{ displayPath() }}</p>
+  @if (tags().length) {
+    <div class="reader__tags">
+      @for (tag of tags(); track tag) {
+        <span class="md-tag">#{{ tag }}</span>
+      }
+    </div>
+  }
+</header>
+<div #body class="md" [class.is-rendering]="rendering()" (click)="onClick($event)"></div>

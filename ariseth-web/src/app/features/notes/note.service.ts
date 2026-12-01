@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -15,6 +15,23 @@ export interface NoteSummary {
 export interface NoteDetail extends NoteSummary {
   body: string;
   createdTimestamp: string;
+}
+
+export interface FolderSummary {
+  name: string;
+  /** Full stored path, e.g. `/DropsyncFiles/V1/TECH`. */
+  path: string;
+  /** Notes in this folder and all sub-folders. */
+  noteCount: number;
+}
+
+export interface NoteTreeLevel {
+  /** Dropbox root path, e.g. `/DropsyncFiles`. */
+  root: string;
+  /** Folder this level belongs to (empty for the root). */
+  folder: string;
+  folders: FolderSummary[];
+  notes: NoteSummary[];
 }
 
 export interface DropboxStatus {
@@ -59,6 +76,28 @@ export class NoteService {
 
   list(): Observable<NoteSummary[]> {
     return this.http.get<NoteSummary[]>(this.notesBase);
+  }
+
+  /** One level of the folder tree; omit `folder` for the root. */
+  tree(folder?: string): Observable<NoteTreeLevel> {
+    const params = folder ? new HttpParams().set('folder', folder) : undefined;
+    return this.http.get<NoteTreeLevel>(`${this.notesBase}/tree`, { params });
+  }
+
+  search(q: string, limit = 100): Observable<NoteSummary[]> {
+    const params = new HttpParams().set('q', q).set('limit', limit);
+    return this.http.get<NoteSummary[]>(`${this.notesBase}/search`, { params });
+  }
+
+  /** Resolves a wikilink target (without `|alias` / `#heading`); 404 when not found. */
+  resolve(target: string): Observable<NoteSummary> {
+    const params = new HttpParams().set('target', target);
+    return this.http.get<NoteSummary>(`${this.notesBase}/resolve`, { params });
+  }
+
+  /** Deletes every imported note. */
+  clear(): Observable<{ deleted: number }> {
+    return this.http.delete<{ deleted: number }>(this.notesBase);
   }
 
   get(id: number): Observable<NoteDetail> {

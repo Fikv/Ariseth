@@ -13,7 +13,22 @@ export const notesDict: DictPair = {
     'notes.openSettings': 'Open Settings',
     'notes.connecting': 'Redirecting…',
     'notes.empty': 'No notes yet — run Sync after connecting Dropbox.',
-    'notes.pick': 'Select a note from the list.'
+    'notes.pick': 'Select a note from the list.',
+    'notes.noMatches': 'No notes match your search.',
+    'notes.treeLabel': 'Vault folders',
+    'notes.treeError': 'Could not load folders.',
+    'notes.loadNoteError': 'Could not load note',
+    'notes.searching': 'Searching…',
+    'notes.searchError': 'Search failed',
+    'notes.results': '{count} results',
+    'notes.notFound': 'Note not found: {target}',
+    'notes.clear': 'Clear notes',
+    'notes.clearing': 'Clearing…',
+    'notes.clearHint': 'Delete all imported notes (Dropbox files stay untouched)',
+    'notes.clearConfirm': 'Delete all {count} imported notes? Files in Dropbox are not touched; run Sync to import them again.',
+    'notes.cleared': 'Deleted {count} notes.',
+    'notes.clearError': 'Could not clear notes',
+    'notes.folderHint': 'Changed the Dropbox folder in Settings? Imported notes are cleared automatically — click Sync to import the new folder.'
   },
   pl: {
     'notes.crumb': 'Notatki',
@@ -27,6 +42,21 @@ export const notesDict: DictPair = {
     'notes.openSettings': 'Otwórz ustawienia',
     'notes.connecting': 'Przekierowanie…',
     'notes.empty': 'Brak notatek — połącz Dropbox i kliknij Sync.',
-    'notes.pick': 'Wybierz notatkę z listy.'
+    'notes.pick': 'Wybierz notatkę z listy.',
+    'notes.noMatches': 'Brak notatek pasujących do wyszukiwania.',
+    'notes.treeLabel': 'Foldery vaulta',
+    'notes.treeError': 'Nie udało się wczytać folderów.',
+    'notes.loadNoteError': 'Nie udało się wczytać notatki',
+    'notes.searching': 'Szukam…',
+    'notes.searchError': 'Wyszukiwanie nie powiodło się',
+    'notes.results': 'Wyniki: {count}',
+    'notes.notFound': 'Nie znaleziono notatki: {target}',
+    'notes.clear': 'Wyczyść notatki',
+    'notes.clearing': 'Czyszczenie…',
+    'notes.clearHint': 'Usuń wszystkie zaimportowane notatki (pliki w Dropboxie zostają)',
+    'notes.clearConfirm': 'Usunąć wszystkie zaimportowane notatki ({count})? Pliki w Dropboxie zostają; kliknij Sync, aby zaimportować je ponownie.',
+    'notes.cleared': 'Usunięto notatek: {count}.',
+    'notes.clearError': 'Nie udało się wyczyścić notatek',
+    'notes.folderHint': 'Zmieniłeś folder Dropboxa w Ustawieniach? Notatki są wtedy czyszczone automatycznie — kliknij Sync, aby zaimportować nowy folder.'
   }
 };
