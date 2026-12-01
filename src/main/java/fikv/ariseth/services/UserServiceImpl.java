@@ -27,15 +27,11 @@ import static fikv.ariseth.Util.Constants.Messages.USERNAME_HAS_BEEN_NOT_FOUND;
 @Transactional
 @Qualifier("userService")
 public class UserServiceImpl implements UserService, UserDetailsService {
-
 	private final UserRepository userRepository;
 	private final UserMapper userMapper;
 	private final ApplicationContext applicationContext;
 	private final JWTService jwtService;
 
-	/** TODO
-	 * CHANGE PROPERTY TO ENV, USE 1 INSTANCE OF BCRYPT
-	 */
 	BCryptPasswordEncoder bCrypt = new BCryptPasswordEncoder(14);
 
 	public UserServiceImpl(UserRepository userRepository, UserMapper userMapper, ApplicationContext applicationContext, JWTService jwtService) {
@@ -93,17 +89,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 			return new LoginResponse(jwtService.generateToken(userRequestDTO.login()));
 		}
 
-		/** TODO
-		 * FIX
-		 */
-
 		return new LoginResponse(null);
 	}
 
-
 	@Override
 	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-
 		return userMapper.toUserDetail(userRepository
 				.findByLogin(username).orElseThrow(()
 						-> new UsernameNotFoundException(USERNAME_HAS_BEEN_NOT_FOUND)));

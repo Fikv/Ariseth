@@ -1,6 +1,5 @@
 package fikv.ariseth.services;
 
-/** Resolved Dropbox app credentials (DB overrides env). */
 public record DropboxAppCreds(
 		String appKey,
 		String appSecret,

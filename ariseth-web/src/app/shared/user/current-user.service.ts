@@ -3,20 +3,13 @@ import { jwtDecode } from 'jwt-decode';
 import { AuthService } from '../../core/auth/auth.service';
 
 export interface CurrentUser {
-  /** Display name, e.g. 'Fikv'. */
   name: string;
-  /** Handle including '@', e.g. '@fikv'. */
   handle: string;
-  /** Upper-case first letter for avatars. */
   initial: string;
 }
 
 const FALLBACK_LOGIN = 'fikv';
 
-/**
- * Derives the signed-in user from the JWT (`sub` = login). Falls back to
- * 'Fikv' / '@fikv' when there is no (decodable) token, e.g. during SSR.
- */
 @Injectable({ providedIn: 'root' })
 export class CurrentUserService {
   private readonly auth = inject(AuthService);
@@ -28,7 +21,6 @@ export class CurrentUserService {
     return { name, handle: '@' + login.toLowerCase(), initial: name.charAt(0) };
   });
 
-  /** Re-read the token (call after login / logout). */
   refresh(): void {
     this.login.set(this.readLogin());
   }

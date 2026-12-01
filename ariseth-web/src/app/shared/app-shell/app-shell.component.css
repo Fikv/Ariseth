@@ -26,7 +26,6 @@
   border-radius: var(--radius-panel);
 }
 
-/* Legacy pages (planner) still embed <app-sidebar> themselves – hide that copy. */
 .shell__main ::ng-deep app-sidebar {
   display: none;
 }

@@ -4,7 +4,6 @@ ul { padding: 0; list-style: none; }
 .progress { display: block; }
 small { font-size: 12px; font-weight: 400; margin-left: 6px; }
 
-/* KPI tiles (same recipe as Tasks) */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .kpi-card {
   display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; row-gap: 8px;
@@ -28,7 +27,6 @@ small { font-size: 12px; font-weight: 400; margin-left: 6px; }
 .activity { grid-area: activity; }
 .today { grid-area: today; }
 
-/* Consistency */
 .consistency { padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 14px; }
 .consistency__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .consistency__stat { display: flex; align-items: center; gap: 12px; }
@@ -55,7 +53,6 @@ small { font-size: 12px; font-weight: 400; margin-left: 6px; }
   background: var(--accent); color: var(--accent-ink); pointer-events: none;
 }
 
-/* Goal */
 .goal { display: flex; flex-direction: column; }
 .goal__body { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
 .goal__head { display: flex; justify-content: space-between; align-items: center; }
@@ -71,7 +68,6 @@ small { font-size: 12px; font-weight: 400; margin-left: 6px; }
 .cats__bar { height: 4px; }
 .goal__foot { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; padding: 18px 24px; border-top: 1px solid var(--line); }
 
-/* Activity */
 .activity { padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 18px; }
 .activity__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .legend { display: inline-flex; align-items: center; gap: 4px; font-size: 8.5px; }
@@ -90,7 +86,6 @@ small { font-size: 12px; font-weight: 400; margin-left: 6px; }
 .cell[data-l='3'] { background: var(--sub); }
 .cell[data-l='4'] { background: var(--accent); }
 
-/* Today */
 .today { padding: 22px 24px 14px; display: flex; flex-direction: column; gap: 10px; }
 .today__head { display: flex; justify-content: space-between; align-items: center; }
 .count { min-width: 36px; height: 24px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--well); box-shadow: var(--shadow-well); font-size: 11px; color: var(--sub); }

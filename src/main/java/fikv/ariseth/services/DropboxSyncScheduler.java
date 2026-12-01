@@ -9,7 +9,6 @@ import fikv.ariseth.repositories.DropboxConnectionRepository;
 
 @Component
 public class DropboxSyncScheduler {
-
 	private static final Logger log = LoggerFactory.getLogger(DropboxSyncScheduler.class);
 
 	private final DropboxConnectionRepository connections;
@@ -20,7 +19,6 @@ public class DropboxSyncScheduler {
 		this.sync = sync;
 	}
 
-	/** Default every 15 minutes. */
 	@Scheduled(fixedDelayString = "${ariseth.dropbox.sync-interval-ms:900000}")
 	public void run() {
 		for (Long userId : connections.findAllUserIds()) {

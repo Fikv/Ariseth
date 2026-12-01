@@ -2,6 +2,7 @@ package fikv.ariseth.configs.filters;
 
 import fikv.ariseth.services.JWTService;
 import fikv.ariseth.services.UserServiceImpl;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,7 +37,18 @@ public class JwtFilter extends OncePerRequestFilter {
 
         if(authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
-            username = jwtService.extractUserName(token);
+            try {
+                username = jwtService.extractUserName(token);
+            } catch (JwtException | IllegalArgumentException e) {
+                if (isPublic(request)) {
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json");
+                response.getWriter().write("{\"message\":\"Session expired, please log in again\"}");
+                return;
+            }
 
             if(username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
@@ -53,5 +65,12 @@ public class JwtFilter extends OncePerRequestFilter {
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    private static boolean isPublic(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return path.equals("/api/v1/users/login")
+                || path.equals("/api/v1/users/register")
+                || path.equals("/api/v1/integrations/dropbox/callback");
     }
 }

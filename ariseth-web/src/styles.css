@@ -1,58 +1,8 @@
-/* ==========================================================================
-   Ariseth v2 design system – global tokens + primitives
-   --------------------------------------------------------------------------
-   TOKENS (dark default, light under :root[data-theme='light'])
-     --bg / --bg-grad        page background (flat / radial gradient)
-     --panel, --panel-line   main panel surface + its 1px stroke (radius 24)
-     --card, --raised, --raised-2   card surface / raised controls
-     --well                  inset well background (#0A0A0C)
-     --line, --line-2        hairline separators
-     --text, --sub, --muted  text tiers (primary / secondary / tertiary)
-     --shadow-card, --shadow-well, --shadow-raised   elevation recipes
-     --radius-panel 24, --radius-card 20, --radius-md 14, --radius-sm 10
-     --font-sans (Inter), --font-mono (Geist Mono), --font-clock (Tomorrow)
-     --accent, --accent-ink, --accent-soft, --accent-strong, --accent-tint
-       → set at runtime by AccentService; NEVER hardcode orange.
-     --metal-border          metallic accent gradient (active nav / selection)
-
-   PRIMITIVES (use as plain classes; combine freely)
-     .card            raised card (radius 20, top highlight stroke, drop shadow)
-     .card--pad       default card padding (24px)       .card--flat   no shadow
-     .inset           inset well (search, tiles, tracks, segmented bg)
-     .btn             base button (40px, radius 12, flat)
-       .btn--primary    solid accent, accent-ink text
-       .btn--secondary  #1F1F23 + 1px white/8% border
-       .btn--ghost      transparent, sub text
-       .btn--icon       square 40px icon button (combine w/ --secondary)
-       .btn--sm / .btn--lg  sizes;  .btn--block full width
-     .pill            mono uppercase tag (outline)
-       .pill--accent    solid accent tag      .pill--soft  accent-soft bg
-       .pill--solid     light neutral tag
-     .badge           small count bubble (accent)
-     .dot             6px accent dot
-     .mono-label      Geist Mono uppercase 10.5px, letter-spacing 1.2px, muted
-     .mono            Geist Mono inline text (times/numbers)
-     .title-xl 36 / .title-lg 24 / .title-md 18 / .text-sub / .text-muted
-     .clock           Tomorrow thin font for big clock digits
-     .tabs > .tab(.tab--active)   segmented tab group (inset bg, raised active)
-     .tabs--plain     tabs without the well background
-     .toggle          <button class="toggle" [class.is-on]="on" role="switch">
-                      (or .toggle on a <label> with a hidden checkbox:checked)
-     .progress > .progress__fill  inset track + accent fill (set width %)
-     .kpi             stat tile: .kpi__label / .kpi__value / .kpi__unit
-     .avatar          round metallic avatar w/ initial (.avatar--lg)
-     .input           inset text input
-     .divider         1px line separator
-     .scroll-y        overflow-y auto with thin scrollbar
-     .page-body       page content wrapper below <app-page-header> (28px side
-                      padding, 24px gap column); .page-grid = 12-col grid helper
-   ========================================================================== */
 
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  /* layout */
   --sidebar-width: 84px;
   --sidebar-collapsed-width: 84px;
   --shell-gap: 24px;
@@ -61,12 +11,10 @@
   --radius-md: 14px;
   --radius-sm: 10px;
 
-  /* fonts */
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-clock: "Tomorrow", "Inter", system-ui, sans-serif;
 
-  /* surfaces */
   --bg: #0a0a0c;
   --bg-grad: radial-gradient(120% 90% at 20% 0%, #1c1c20 0%, #09090b 70%);
   --panel: #101013;
@@ -79,12 +27,10 @@
   --line-2: #323238;
   --hover: rgba(255, 255, 255, 0.04);
 
-  /* text */
   --text: #f5f5f7;
   --sub: #a1a1a8;
   --muted: #6b6b73;
 
-  /* elevation */
   --card-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
   --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.55);
   --shadow-well: inset 0 2px 6px rgba(0, 0, 0, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
@@ -94,7 +40,6 @@
   --active-bg: linear-gradient(180deg, #2a2a2f, #18181b);
   --avatar-bg: radial-gradient(circle at 30% 25%, #f2f2f4 0%, #b9b9bf 45%, #6b6b73 100%);
 
-  /* accent (defaults – overridden at runtime by AccentService) */
   --accent: #ff5a1f;
   --accent-ink: #000000;
   --accent-soft: rgba(255, 90, 31, 0.14);
@@ -105,7 +50,6 @@
       var(--accent-tint) 75%, var(--accent) 100%);
   --focus-ring: var(--accent);
 
-  /* ---- legacy aliases (login + planner still use these) ---- */
   --app-page-gutter: clamp(12px, 1.5vw, 24px);
   --app-panel-vertical-gutter: clamp(16px, 2.5vh, 28px);
   --app-sidebar-left: var(--app-page-gutter);
@@ -167,7 +111,6 @@
   --control-hover-bg: #f0f0f3;
 }
 
-/* ---------- base ---------- */
 *,
 *::before,
 *::after {
@@ -221,7 +164,6 @@ h1, h2, h3, h4, p {
   margin: 0;
 }
 
-/* ---------- typography ---------- */
 .title-xl {
   font-size: 36px;
   font-weight: 500;
@@ -266,7 +208,6 @@ h1, h2, h3, h4, p {
   line-height: 1;
 }
 
-/* ---------- surfaces ---------- */
 .card {
   position: relative;
   background: var(--card);
@@ -311,7 +252,6 @@ h1, h2, h3, h4, p {
   scrollbar-color: var(--line-2) transparent;
 }
 
-/* ---------- buttons (FLAT: no gradient, no shadow) ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -377,7 +317,6 @@ h1, h2, h3, h4, p {
 .btn--lg.btn--icon { width: 46px; padding: 0; }
 .btn--block { width: 100%; }
 
-/* ---------- pills / badges ---------- */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -436,7 +375,6 @@ h1, h2, h3, h4, p {
   background: var(--accent);
 }
 
-/* ---------- avatar ---------- */
 .avatar {
   display: inline-grid;
   place-items: center;
@@ -457,7 +395,6 @@ h1, h2, h3, h4, p {
   font-size: 34px;
 }
 
-/* ---------- inputs ---------- */
 .input {
   height: 44px;
   width: 100%;
@@ -479,7 +416,6 @@ h1, h2, h3, h4, p {
   outline-offset: 0;
 }
 
-/* ---------- tabs / segmented ---------- */
 .tabs {
   display: inline-flex;
   align-items: center;
@@ -521,7 +457,6 @@ h1, h2, h3, h4, p {
   box-shadow: var(--shadow-raised);
 }
 
-/* ---------- toggle ---------- */
 .toggle {
   position: relative;
   display: inline-block;
@@ -567,7 +502,6 @@ h1, h2, h3, h4, p {
   background: #111113;
 }
 
-/* ---------- progress ---------- */
 .progress {
   position: relative;
   height: 6px;
@@ -593,7 +527,6 @@ h1, h2, h3, h4, p {
   background: var(--sub);
 }
 
-/* ---------- KPI tile ---------- */
 .kpi {
   display: flex;
   flex-direction: column;
@@ -624,7 +557,6 @@ h1, h2, h3, h4, p {
   color: var(--muted);
 }
 
-/* ---------- page layout (inside AppShell main panel) ---------- */
 .page-body {
   display: flex;
   flex-direction: column;

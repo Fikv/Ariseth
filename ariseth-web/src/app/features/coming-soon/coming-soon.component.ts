@@ -5,7 +5,6 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 
-/** Empty state for sections that are not built yet. Reads `data.titleKey` from the route. */
 @Component({
   selector: 'app-coming-soon',
   standalone: true,

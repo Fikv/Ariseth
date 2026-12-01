@@ -4,18 +4,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "ariseth.dropbox")
 public class DropboxProperties {
-
-	/** Dropbox app key (client id). Empty = integration disabled. */
 	private String appKey = "";
 
 	private String appSecret = "";
 
 	private String redirectUri = "http://localhost:8080/api/v1/integrations/dropbox/callback";
 
-	/** Vault folder inside Dropbox (must start with /). */
 	private String rootPath = "/DropsyncFiles";
 
-	/** Where to send the browser after OAuth succeeds/fails. */
 	private String frontendRedirect = "http://localhost:4200/settings";
 
 	public String getAppKey() {

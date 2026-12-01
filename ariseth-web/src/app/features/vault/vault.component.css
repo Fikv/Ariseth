@@ -11,7 +11,6 @@
   white-space: nowrap;
 }
 
-/* ---- grid placement ---- */
 .health { grid-column: span 6; }
 .categories { grid-column: span 6; }
 .items { grid-column: span 8; }
@@ -27,7 +26,6 @@
   .items, .detail { grid-column: span 12; }
 }
 
-/* ---- shared icon well ---- */
 .icon-well {
   display: inline-grid;
   place-items: center;
@@ -43,7 +41,6 @@
 .icon-well--sm { width: 34px; height: 34px; }
 .icon-well--lg { width: 56px; height: 56px; }
 
-/* ---- health ---- */
 .health {
   display: flex;
   align-items: center;
@@ -140,7 +137,6 @@ button.stat { cursor: pointer; }
   .ring { align-self: center; }
 }
 
-/* ---- categories ---- */
 .categories {
   display: flex;
   flex-direction: column;
@@ -189,7 +185,6 @@ button.stat { cursor: pointer; }
   .categories__grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ---- items table ---- */
 .items {
   display: flex;
   flex-direction: column;
@@ -346,7 +341,6 @@ button.stat { cursor: pointer; }
   .strength .mono-label { display: none; }
 }
 
-/* ---- detail ---- */
 .detail {
   display: flex;
   flex-direction: column;
@@ -470,7 +464,6 @@ button.stat { cursor: pointer; }
   padding-top: 8px;
 }
 
-/* ---- editor modal ---- */
 .modal {
   position: fixed;
   inset: 0;

@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -18,10 +19,13 @@ import java.util.function.Function;
 
 @Service
 public class JWTService {
-
     String secret = "";
 
-    public JWTService() {
+    public JWTService(@Value("${ariseth.jwt.secret:}") String configured) {
+        if (configured != null && Base64.getDecoder().decode(configured.trim()).length >= 32) {
+            secret = configured.trim();
+            return;
+        }
         try {
             KeyGenerator keyGenerator = KeyGenerator.getInstance("HmacSHA256");
             SecretKey sk = keyGenerator.generateKey();
@@ -38,16 +42,13 @@ public class JWTService {
                 .add(claims)
                 .subject(login)
                 .issuedAt(new Date(System.currentTimeMillis()))
-                // 10 hours (was missing *1000 → tokens expired after 36s)
                 .expiration(new Date(System.currentTimeMillis() + 10L * 60 * 60 * 1000))
                 .and()
                 .signWith(getKey())
                 .compact();
 
-
     }
 
-    /** Short-lived signed state for Dropbox OAuth (10 minutes). */
     public String generateOAuthState(String login) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("purpose", "dropbox_oauth");

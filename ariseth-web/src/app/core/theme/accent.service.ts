@@ -30,12 +30,6 @@ export interface AccentPalette {
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
-/**
- * Runtime accent colour. Writes --accent, --accent-ink, --accent-soft,
- * --accent-strong and --accent-tint on <html>, persists to localStorage
- * ('ariseth-accent'). SSR-safe: on the server only the signal is set.
- * Keep the colour maths in sync with the inline script in src/index.html.
- */
 @Injectable({ providedIn: 'root' })
 export class AccentService {
   static readonly STORAGE_KEY = 'ariseth-accent';
@@ -45,9 +39,7 @@ export class AccentService {
   private readonly accentState = signal<string>(DEFAULT_ACCENT);
 
   readonly presets = ACCENT_PRESETS;
-  /** Current accent as upper-case #RRGGBB. */
   readonly accent = this.accentState.asReadonly();
-  /** Matching preset, or null when a custom colour is used. */
   readonly preset = computed(() => ACCENT_PRESETS.find(p => p.hex === this.accentState()) ?? null);
   readonly isCustom = computed(() => this.preset() === null);
   readonly palette = computed(() => AccentService.paletteFor(this.accentState()));
@@ -65,7 +57,6 @@ export class AccentService {
     this.setAccent(saved && HEX_RE.test(saved) ? saved : DEFAULT_ACCENT, false);
   }
 
-  /** Accepts '#rrggbb' (any case). Invalid values are ignored. */
   setAccent(hex: string, persist = true): void {
     if (!HEX_RE.test(hex)) {
       return;
@@ -81,7 +72,6 @@ export class AccentService {
       try {
         window.localStorage.setItem(AccentService.STORAGE_KEY, value);
       } catch {
-        /* storage unavailable */
       }
     }
   }

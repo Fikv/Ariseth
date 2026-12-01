@@ -42,7 +42,6 @@ interface DialItem {
 interface DialSegment extends DialItem {
   index: number;
   path: string;
-  /** Icon centre in % of the ring box. */
   x: number;
   y: number;
 }
@@ -60,19 +59,12 @@ const ITEMS: readonly DialItem[] = [
 
 const COUNT = ITEMS.length;
 const STEP_DEG = 360 / COUNT;
-/** Ring geometry in viewBox units (0 0 400 400). */
 const C = 200;
 const R_OUT = 192;
 const R_IN = 112;
 const GAP = 7;
 const WHEEL_COOLDOWN_MS = 140;
 
-/**
- * Full-screen radial launcher. Alt+Space toggles it anywhere (or call
- * QuickDialService.open() / this.open()). Arrows or the mouse wheel rotate the
- * ring, Enter / click opens the selected page, Esc or a backdrop click closes.
- * Segment 0 sits at 3 o'clock; the ring rotates so the selection stays there.
- */
 @Component({
   selector: 'app-quick-dial',
   standalone: true,
@@ -93,7 +85,6 @@ export class QuickDialComponent {
 
   readonly isOpen = this.dial.isOpen;
 
-  /** Unbounded step counter so the ring always rotates the short way. */
   private readonly step = signal(0);
   readonly active = computed(() => ((this.step() % COUNT) + COUNT) % COUNT);
   readonly rotation = computed(() => -this.step() * STEP_DEG);
@@ -111,7 +102,6 @@ export class QuickDialComponent {
     };
   });
 
-  /** Fanned label list: offset relative to the selection (-3…4). */
   readonly labels = computed(() => {
     const active = this.active();
     return this.segments.map(seg => {
@@ -132,14 +122,12 @@ export class QuickDialComponent {
     effect(
       () => {
         const open = this.isOpen();
-        // Only react to open/close – selection changes must not re-run this.
         untracked(() => (open ? this.onOpened() : this.onClosed()));
       },
       { allowSignalWrites: true }
     );
   }
 
-  // ---- public API ----
   open(): void {
     this.dial.open();
   }
@@ -152,7 +140,6 @@ export class QuickDialComponent {
     this.dial.toggle();
   }
 
-  // ---- selection ----
   next(): void {
     this.step.update(s => s + 1);
   }
@@ -167,7 +154,6 @@ export class QuickDialComponent {
     this.step.update(s => s + diff);
   }
 
-  /** Click on a segment / label: first click selects, a click on the selected one opens it. */
   pick(index: number): void {
     if (index === this.active()) {
       this.go();
@@ -193,7 +179,6 @@ export class QuickDialComponent {
     else this.prev();
   }
 
-  // ---- keyboard ----
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
     if (event.altKey && (event.code === 'Space' || event.key === ' ')) {
@@ -217,7 +202,6 @@ export class QuickDialComponent {
         this.prev();
         break;
       case 'Enter':
-        // Let focused buttons (close, arrows, labels) handle Enter natively.
         if ((event.target as Element | null)?.closest?.('button')) return;
         this.go();
         break;
@@ -231,9 +215,7 @@ export class QuickDialComponent {
     event.preventDefault();
   }
 
-  // ---- focus handling ----
   private onOpened(): void {
-    // Preselect the page we're on.
     const url = this.router.url.split(/[?#]/)[0];
     const match = ITEMS.findIndex(i => i.route === url);
     if (match >= 0) {
@@ -258,7 +240,6 @@ function polar(r: number, deg: number): [number, number] {
   return [C + r * Math.cos(rad), C + r * Math.sin(rad)];
 }
 
-/** Annular sector between two angles (deg, clockwise from 3 o'clock) with parallel gaps. */
 function segmentPath(a0: number, a1: number): string {
   const outOff = (Math.asin(GAP / 2 / R_OUT) * 180) / Math.PI;
   const inOff = (Math.asin(GAP / 2 / R_IN) * 180) / Math.PI;

@@ -44,7 +44,6 @@ interface Kpi {
 const STORAGE_KEY = 'ariseth-habits';
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
-/** Local-only habits until a Habits API exists. Starts empty (no demo seed). */
 @Component({
   selector: 'app-habits',
   standalone: true,
@@ -116,7 +115,6 @@ export class HabitsComponent {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: this.today(), checked: value, habits: this.habits() }));
         } catch {
-          /* storage unavailable */
         }
       }
     });
@@ -130,7 +128,6 @@ export class HabitsComponent {
           }
         }
       } catch {
-        /* ignore */
       }
     }
   }
@@ -162,7 +159,6 @@ export class HabitsComponent {
         return {};
       }
     } catch {
-      /* ignore */
     }
     return {};
   }

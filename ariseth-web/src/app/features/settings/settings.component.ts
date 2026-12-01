@@ -107,7 +107,6 @@ export class SettingsComponent implements OnDestroy {
   readonly dbxSecret = signal('');
   readonly dbxRoot = signal('/DropsyncFiles');
   readonly dbxHasSecret = signal(false);
-  /** Advanced: paste App key/secret (kept alongside env-based Connect). */
   readonly dbxKeysOpen = signal(false);
   readonly dropboxOk = computed(() => {
     const m = this.dropboxMessage();
@@ -122,7 +121,6 @@ export class SettingsComponent implements OnDestroy {
   readonly fontMin = FONT_MIN;
   readonly fontMax = FONT_MAX;
 
-  // ---- profile ----
   readonly displayName = signal<string | null>(this.read(DISPLAY_NAME_KEY));
   readonly name = computed(() => this.displayName() || this.currentUser.user().name);
   readonly initial = computed(() => this.name().charAt(0).toUpperCase());
@@ -134,7 +132,6 @@ export class SettingsComponent implements OnDestroy {
     { value: '64', label: 'Notes' }
   ];
 
-  // ---- security ----
   readonly twoFactor = signal(this.read(TWO_FA_KEY) !== 'off');
   readonly sessions = signal<Session[]>([
     { id: 1, name: 'This browser', meta: 'Current session', icon: LucideGlobe, current: true },
@@ -144,7 +141,6 @@ export class SettingsComponent implements OnDestroy {
   readonly passwordFormOpen = signal(false);
   readonly passwordMessage = signal<string | null>(null);
 
-  // ---- appearance ----
   readonly themeModes: { id: ThemeMode; label: string }[] = [
     { id: 'dark', label: 'Dark' },
     { id: 'light', label: 'Light' },
@@ -155,7 +151,6 @@ export class SettingsComponent implements OnDestroy {
     { id: 'comfort', label: 'Comfort' },
     { id: 'roomy', label: 'Roomy' }
   ];
-  /** Mini bar chart heights for the accent preview. */
   readonly bars = [38, 62, 46, 80, 54, 100, 70];
   readonly compareTiles = computed(() =>
     this.accent.presets.map(p => {
@@ -169,7 +164,6 @@ export class SettingsComponent implements OnDestroy {
   readonly previewToggle = signal(true);
   readonly previewTab = signal(0);
 
-  // ---- notifications ----
   readonly channel = signal<Channel>('push');
   readonly notify = signal<NotificationPrefs>(this.readNotify());
   readonly notificationRows: { id: NotificationId; title: string; hint: string; icon: LucideIconInput }[] = [
@@ -250,7 +244,6 @@ export class SettingsComponent implements OnDestroy {
       runAuthorize();
       return;
     }
-    // Save draft credentials first, then OAuth
     const key = this.dbxKey().trim();
     const secret = this.dbxSecret().trim();
     this.notesApi
@@ -321,7 +314,6 @@ export class SettingsComponent implements OnDestroy {
           this.dbxKey.set(cfg.appKey ?? '');
           this.dbxRoot.set(cfg.rootPath || '/DropsyncFiles');
           this.dbxHasSecret.set(cfg.hasSecret);
-          // Open key form when nothing is configured yet so Connect can be set up
           if (!cfg.configured) this.dbxKeysOpen.set(true);
         },
         error: () => {
@@ -330,7 +322,6 @@ export class SettingsComponent implements OnDestroy {
       });
   }
 
-  // ---- profile ----
   startEditProfile(): void {
     this.nameDraft.set(this.name());
     this.editingProfile.set(true);
@@ -351,7 +342,6 @@ export class SettingsComponent implements OnDestroy {
     this.router.navigate(['/login']);
   }
 
-  // ---- security ----
   toggleTwoFactor(): void {
     this.twoFactor.update(v => !v);
     this.write(TWO_FA_KEY, this.twoFactor() ? 'on' : 'off');
@@ -379,7 +369,6 @@ export class SettingsComponent implements OnDestroy {
     }
   }
 
-  // ---- appearance ----
   onFontSize(event: Event): void {
     this.prefs.applyFontSize(Number((event.target as HTMLInputElement).value));
   }
@@ -388,14 +377,12 @@ export class SettingsComponent implements OnDestroy {
     return ((this.prefs.fontSize() - FONT_MIN) / (FONT_MAX - FONT_MIN)) * 100;
   }
 
-  // ---- notifications ----
   toggleNotification(id: NotificationId): void {
     const ch = this.channel();
     this.notify.update(n => ({ ...n, [ch]: { ...n[ch], [id]: !n[ch][id] } }));
     this.write(NOTIFY_KEY, JSON.stringify(this.notify()));
   }
 
-  // ---- header CTA ----
   saveAll(): void {
     if (this.editingProfile()) {
       this.saveProfile();
@@ -443,7 +430,6 @@ export class SettingsComponent implements OnDestroy {
       if (value === null) window.localStorage.removeItem(key);
       else window.localStorage.setItem(key, value);
     } catch {
-      /* storage unavailable */
     }
   }
 }

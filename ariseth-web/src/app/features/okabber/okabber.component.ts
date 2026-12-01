@@ -81,7 +81,6 @@ function taskTimingValidator(control: AbstractControl): ValidationErrors | null 
   return Object.keys(errors).length > 0 ? errors : null;
 }
 
-/** Working window used for the "free time today" figure. */
 const WORKDAY_START_HOUR = 8;
 const WORKDAY_END_HOUR = 20;
 
@@ -121,7 +120,6 @@ export class OkabberComponent implements OnInit {
   readonly isEditorOpen = signal(false);
   readonly editingTaskId = signal<string | null>(null);
   readonly searchQuery = signal('');
-  /** Current time, refreshed every 30 s in the browser (static during SSR). */
   readonly now = signal(new Date());
 
   readonly hours = Array.from({ length: 24 }, (_, index) => this.timelineStartHour + index);
@@ -159,7 +157,6 @@ export class OkabberComponent implements OnInit {
 
   readonly todayKey = computed(() => this.formatDateKey(this.now()));
 
-  /** Tasks filtered by the header search box. */
   readonly visibleTasks = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const tasks = this.tasks();
@@ -184,7 +181,6 @@ export class OkabberComponent implements OnInit {
     return Array.from({ length: 7 }, (_, index) => this.addDays(start, index));
   });
 
-  /** Columns of the hour grid: 1 for the day view, 7 for the week view. */
   readonly gridDays = computed(() => this.view() === 'day' ? [this.anchorDate()] : this.weekDays());
 
   readonly monthDays = computed<CalendarDay[]>(() => this.buildMonthGrid(this.anchorDate()));
@@ -233,7 +229,6 @@ export class OkabberComponent implements OnInit {
 
   readonly miniMonthLabel = computed(() => this.monthLabels[this.miniMonth().getMonth()]);
 
-  /** Upcoming (or ongoing) tasks, soonest first. */
   readonly upcoming = computed<UpcomingTask[]>(() => {
     const now = this.now();
     return this.tasks()
@@ -253,7 +248,6 @@ export class OkabberComponent implements OnInit {
 
   readonly upNext = computed(() => this.upcoming().slice(0, 3));
 
-  /** The ongoing / next event is rendered in accent colour. */
   readonly highlightedTaskId = computed(() => this.upcoming()[0]?.task.id ?? null);
 
   readonly remainingToday = computed(() => {
@@ -261,7 +255,6 @@ export class OkabberComponent implements OnInit {
     return this.upcoming().filter(item => item.task.date === today).length;
   });
 
-  /** Free minutes left today inside the working window, minus scheduled tasks. */
   readonly freeMinutesToday = computed(() => {
     const now = this.now();
     const dayStart = this.startOfDay(now);
@@ -282,7 +275,6 @@ export class OkabberComponent implements OnInit {
     return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
   });
 
-  /** Position of the current-time line inside the hour grid (px). */
   readonly nowTop = computed(() => {
     const now = this.now();
     return ((now.getHours() - this.timelineStartHour) + now.getMinutes() / 60) * this.rowHeight;
@@ -340,7 +332,6 @@ export class OkabberComponent implements OnInit {
     this.miniMonth.set(new Date(month.getFullYear(), month.getMonth() + direction, 1));
   }
 
-  /** Mini calendar click: jump the main calendar to that day. */
   selectDay(date: Date): void {
     this.setAnchor(date);
     if (this.view() === 'year') {
@@ -362,7 +353,6 @@ export class OkabberComponent implements OnInit {
     this.isEditorOpen.set(true);
   }
 
-  /** Click on an empty slot of the hour grid → new task at that (half-)hour. */
   openNewTaskAt(day: Date, event: MouseEvent): void {
     const target = event.currentTarget as HTMLElement;
     const offset = event.clientY - target.getBoundingClientRect().top;
@@ -370,7 +360,6 @@ export class OkabberComponent implements OnInit {
     this.openNewTask(day, this.formatTime(Math.floor(halfHours / 2), (halfHours % 2) * 30));
   }
 
-  /** "Schedule focus": prefill a 1h focus block in the first free slot from now. */
   scheduleFocus(): void {
     const slot = this.findFreeSlot(60);
     this.openNewTask(slot, this.formatTime(slot.getHours(), slot.getMinutes()));
@@ -534,7 +523,6 @@ export class OkabberComponent implements OnInit {
     });
   }
 
-  /** Merged [start, end] ms intervals of tasks overlapping the given window. */
   private busyIntervals(windowStart: number, windowEnd: number): Array<[number, number]> {
     const intervals = this.tasks()
       .map(task => {

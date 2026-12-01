@@ -9,16 +9,6 @@ export const LANGS: readonly { id: Lang; label: string; name: string }[] = [
   { id: 'en', label: 'EN', name: 'English' }
 ];
 
-/**
- * Runtime PL/EN translations (no reload).
- * - `lang()` signal, persisted in localStorage 'ariseth-lang', default 'pl'.
- * - `t('home.title', { name: 'Fikv' })` → translated string, `{name}` placeholders.
- *   Missing key → falls back to EN, then to the key itself.
- * - In templates use the pure-false pipe: `{{ 'nav.home' | t }}` or
- *   `{{ 'home.greeting' | t: { name: user().name } }}`.
- * - `locale()` → 'pl-PL' | 'en-GB' for Intl date/number formatting.
- * Dictionaries live per feature in core/i18n/dict/<feature>.ts (see dict/index.ts).
- */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly doc = inject(DOCUMENT);
