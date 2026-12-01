@@ -33,7 +33,6 @@
   transform: scale(1.08);
 }
 
-/* selection ring: inner gap in surface colour + outer ring in the swatch colour */
 .swatch.is-active {
   box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--swatch);
 }

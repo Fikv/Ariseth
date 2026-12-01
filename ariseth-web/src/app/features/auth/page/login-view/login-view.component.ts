@@ -6,6 +6,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  NgZone,
   signal
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -47,7 +48,6 @@ interface StoredPlannerTask {
 const REMEMBER_KEY = 'ariseth-remember-login';
 const PLANNER_KEY = 'ariseth-planner-tasks';
 
-/** Dial geometry (SVG viewBox 0 0 1000 1000). */
 const C = 500;
 const TICK_OUTER = 488;
 const RING_R = 372;
@@ -77,6 +77,7 @@ export class LoginViewComponent {
   private readonly router = inject(Router);
   private readonly storage = inject(LocalStorageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
 
   readonly loginInput = signal('');
   readonly passwordInput = signal('');
@@ -92,7 +93,6 @@ export class LoginViewComponent {
     !this.loading() && this.loginInput().trim().length > 0 && this.passwordInput().length > 0
   );
 
-  /* ---------- dial ---------- */
   readonly ticks: DialTick[] = Array.from({ length: 120 }, (_, index) => {
     const kind: DialTick['kind'] = index % 10 === 0 ? 'major' : index % 5 === 0 ? 'mid' : 'minor';
     const length = kind === 'major' ? 34 : kind === 'mid' ? 20 : 10;
@@ -128,13 +128,9 @@ export class LoginViewComponent {
 
   readonly seconds = computed(() => String(this.now().getSeconds()).padStart(2, '0'));
 
-  /** Live second marker on the ring (polar() already maps 0° to 12 o'clock). */
-  readonly secondDot = computed(() => {
-    const now = this.now();
-    const angle = (now.getSeconds() + now.getMilliseconds() / 1000) * 6;
-    const [x, y] = polar(RING_R, angle);
-    return { x, y };
-  });
+  readonly hours = computed(() => this.time().slice(0, 2));
+  readonly minutes = computed(() => this.time().slice(3, 5));
+  readonly clockOffset = signal<number | null>(null);
 
   readonly dateLabel = computed(() => {
     const now = this.now();
@@ -143,7 +139,6 @@ export class LoginViewComponent {
     return `${weekday} · ${month} ${now.getDate()}`;
   });
 
-  /** Today's planner events stored on this device (read-only, no account data). */
   private readonly todaysEvents = computed(() => {
     const now = this.now();
     const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -172,7 +167,7 @@ export class LoginViewComponent {
 
   constructor() {
     afterNextRender(() => {
-      this.startLiveClock();
+      this.zone.run(() => this.startLiveClock());
 
       const remembered = this.storage.getItem(REMEMBER_KEY);
       if (remembered) {
@@ -184,21 +179,23 @@ export class LoginViewComponent {
         const tasks = JSON.parse(this.storage.getItem(PLANNER_KEY) ?? '[]');
         if (Array.isArray(tasks)) this.plannerTasks.set(tasks);
       } catch {
-        /* ignore malformed planner data */
       }
     });
   }
 
-  /** Tick every second, aligned to the wall-clock second boundary. */
   private startLiveClock(): void {
-    const tick = () => this.now.set(new Date());
-    tick();
-    const align = window.setTimeout(() => {
-      tick();
-      const timer = window.setInterval(tick, 1000);
-      this.destroyRef.onDestroy(() => clearInterval(timer));
-    }, 1000 - (Date.now() % 1000));
-    this.destroyRef.onDestroy(() => clearTimeout(align));
+    const started = new Date();
+    this.now.set(started);
+    this.clockOffset.set(+(started.getSeconds() + started.getMilliseconds() / 1000).toFixed(3));
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        this.now.set(new Date());
+        schedule();
+      }, 1015 - (Date.now() % 1000));
+    };
+    schedule();
+    this.destroyRef.onDestroy(() => clearTimeout(timer));
   }
 
   togglePassword(): void {

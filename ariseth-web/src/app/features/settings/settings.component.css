@@ -2,7 +2,6 @@
   display: block;
 }
 
-/* ---------- layout ---------- */
 .col {
   display: flex;
   flex-direction: column;
@@ -81,7 +80,6 @@
   to { opacity: 1; transform: none; }
 }
 
-/* ---------- shared setting rows ---------- */
 .setting {
   display: flex;
   align-items: center;
@@ -140,7 +138,6 @@
   color: var(--sub);
 }
 
-/* ---------- profile ---------- */
 .profile__top {
   display: flex;
   align-items: flex-start;
@@ -168,7 +165,6 @@
   gap: 10px;
 }
 
-/* ---------- security ---------- */
 .sessions {
   display: flex;
   flex-direction: column;
@@ -194,7 +190,6 @@
   font-size: 13px;
 }
 
-/* ---------- appearance: theme tiles ---------- */
 .appearance > div > .text-muted {
   margin-top: 4px;
   font-size: 13px;
@@ -252,7 +247,6 @@
   background: var(--accent);
 }
 
-/* mini app preview inside a theme tile */
 .mini {
   --m-bg: #141416;
   --m-block: #232327;
@@ -278,7 +272,6 @@
   border: 1px solid #e4e4e8;
 }
 
-/* system: half dark / half light */
 .mini--system {
   background: linear-gradient(90deg, #141416 0 62%, #ffffff 62% 100%);
 }
@@ -302,7 +295,6 @@
 .mini__b { grid-column: 3; grid-row: 2; }
 .mini__c { grid-column: 2 / 4; grid-row: 3; }
 
-/* ---------- appearance: accent test ---------- */
 .accent {
   display: flex;
   flex-direction: column;
@@ -360,7 +352,6 @@
   font-size: 12px;
 }
 
-/* selected tab in the preview uses the accent so it can be compared */
 .preview__tabs .tab--active {
   border-color: transparent;
   background: var(--accent);
@@ -382,7 +373,6 @@
   font-weight: 500;
 }
 
-/* metallic accent ring */
 .nav-sample::before {
   content: "";
   position: absolute;
@@ -438,11 +428,10 @@
 .ring-sample circle.arc {
   stroke: var(--accent);
   stroke-dasharray: 100.5;
-  stroke-dashoffset: 28.1; /* 72 % of 2πr (r = 16) */
+  stroke-dashoffset: 28.1;
   stroke-linecap: round;
 }
 
-/* compare grid: every tile re-scopes the --accent* vars inline */
 .compare {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -514,7 +503,6 @@
   background: var(--accent);
 }
 
-/* ---------- appearance: density + font size ---------- */
 .display {
   display: flex;
   flex-wrap: wrap;
@@ -583,7 +571,6 @@
   background: var(--accent-ink);
 }
 
-/* ---------- notifications ---------- */
 .notify-list {
   display: flex;
   flex-direction: column;
@@ -600,7 +587,6 @@
 .setting--row:first-child { padding-top: 0; }
 .setting--row:last-child { padding-bottom: 0; border-bottom: 0; }
 
-/* ---------- responsive ---------- */
 @media (max-width: 719.98px) {
   .themes,
   .preview {

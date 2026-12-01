@@ -2,10 +2,6 @@ import { ChangeDetectionStrategy, Component, Input, booleanAttribute, inject } f
 import { LucideCheck, LucidePlus } from '@lucide/angular';
 import { AccentService } from '../../core/theme/accent.service';
 
-/**
- * Row of accent swatches (presets from AccentService) + custom colour input.
- * Usage: <app-accent-picker /> (Settings) or <app-accent-picker compact /> (sidebar).
- */
 @Component({
   selector: 'app-accent-picker',
   standalone: true,

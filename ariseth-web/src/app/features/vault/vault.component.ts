@@ -104,7 +104,6 @@ export class VaultComponent implements OnDestroy {
   readonly sort = signal<{ key: SortKey; dir: 1 | -1 }>({ key: 'lastUsed', dir: 1 });
   readonly selectedId = signal<number | null>(null);
   readonly revealed = signal(false);
-  /** Key of the control that just copied something ("row-3", "user", "secret"). */
   readonly copied = signal<string | null>(null);
   readonly checking = signal(false);
   readonly lastCheck = signal<string | null>(null);
@@ -161,7 +160,6 @@ export class VaultComponent implements OnDestroy {
     return { score, weak, reused, old, summary, dash: (score / 100) * RING_C };
   });
 
-  // ---- list ----
   setFilter(f: VaultFilter): void {
     this.filter.set(f);
   }
@@ -235,7 +233,6 @@ export class VaultComponent implements OnDestroy {
     }, 900);
   }
 
-  // ---- editor ----
   openAdd(): void {
     const f = this.filter();
     this.draft.set({ ...this.emptyDraft(), kind: f === 'all' || f === 'favorite' ? 'login' : f, favorite: f === 'favorite' });

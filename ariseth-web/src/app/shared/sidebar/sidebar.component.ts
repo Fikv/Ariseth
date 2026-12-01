@@ -43,7 +43,6 @@ interface NavLink {
   link: string;
   fragment?: string;
   badge?: 'tasks';
-  /** false → never shown as routerLinkActive (e.g. Appearance fragment). */
   trackActive?: boolean;
 }
 
@@ -225,7 +224,6 @@ export class SidebarComponent {
         next[entry.id] = true;
       }
     }
-    // /settings should open settings group
     if (path === '/settings' || path.startsWith('/settings/')) next.settings = true;
     this.expanded.set(next);
   }

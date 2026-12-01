@@ -5,7 +5,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type Density = 'compact' | 'comfort' | 'roomy';
 
-const THEME_KEY = 'ariseth-theme'; // owned by ThemeService
+const THEME_KEY = 'ariseth-theme';
 const DENSITY_KEY = 'ariseth-density';
 const FONT_KEY = 'ariseth-font-size';
 
@@ -14,15 +14,6 @@ export const FONT_MIN = 12;
 export const FONT_MAX = 18;
 export const FONT_DEFAULT = 14;
 
-/**
- * Appearance preferences on top of ThemeService:
- *  - theme mode incl. 'system' (follows prefers-color-scheme; implemented by
- *    clearing ThemeService's saved key, so ThemeService's own startup fallback
- *    to the system theme takes over after a reload)
- *  - density → --ui-density + html[data-density]
- *  - font size → --ui-font-size + body font-size
- * Instantiated by AppShell so saved prefs apply on every page. SSR-safe.
- */
 @Injectable({ providedIn: 'root' })
 export class AppearancePrefsService {
   private readonly document = inject(DOCUMENT);
@@ -42,7 +33,7 @@ export class AppearancePrefsService {
     this.media.addEventListener('change', () => {
       if (this.mode() === 'system') {
         this.theme.changeTheme(this.systemTheme());
-        this.remove(THEME_KEY); // ThemeService persists; keep 'system' unsaved
+        this.remove(THEME_KEY);
       }
     });
 
@@ -101,7 +92,6 @@ export class AppearancePrefsService {
     try {
       window.localStorage.setItem(key, value);
     } catch {
-      /* storage unavailable */
     }
   }
 
@@ -109,7 +99,6 @@ export class AppearancePrefsService {
     try {
       window.localStorage.removeItem(key);
     } catch {
-      /* storage unavailable */
     }
   }
 }

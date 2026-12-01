@@ -16,7 +16,6 @@ p, dl, dd { margin: 0; }
 .tasks { grid-area: tasks; }
 .habit { grid-area: habit; }
 
-/* ---------- Now ---------- */
 .now {
   display: flex; flex-direction: column; gap: 14px;
   padding: 22px 16px 16px;
@@ -50,7 +49,6 @@ p, dl, dd { margin: 0; }
 .now__count { font-size: 30px; font-weight: 200; }
 .now__icons { margin-left: auto; display: flex; gap: 14px; }
 
-/* ---------- Focus ---------- */
 .focus { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
 .focus__head { display: flex; justify-content: space-between; align-items: center; }
 .focus__head small { font-size: 12px; font-weight: 400; margin-left: 6px; }
@@ -77,7 +75,6 @@ p, dl, dd { margin: 0; }
 .focus__value small { font-size: 18px; color: var(--sub); margin-left: 2px; }
 .focus__delta { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
 
-/* ---------- Schedule ---------- */
 .schedule { display: flex; flex-direction: column; gap: 14px; }
 .schedule .tabs { align-self: flex-start; }
 .schedule__list { display: flex; flex-direction: column; gap: 10px; }
@@ -88,7 +85,6 @@ p, dl, dd { margin: 0; }
 .schedule__time { font-size: 10.5px; color: var(--muted); }
 .mono-btn { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
 
-/* ---------- Tasks ---------- */
 .tasks { padding: 22px 24px 12px; display: flex; flex-direction: column; gap: 16px; }
 .tasks__head { display: flex; justify-content: space-between; align-items: center; }
 .tasks__view { display: flex; gap: 6px; }
@@ -110,7 +106,6 @@ p, dl, dd { margin: 0; }
 .pill--medium { background: var(--raised-2); }
 .spark { color: var(--text); }
 
-/* ---------- Habit ---------- */
 .habit { padding: 24px; display: flex; flex-direction: column; }
 .habit__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
 .habit__icon { width: 56px; height: 56px; border-radius: 50%; background: var(--raised); display: grid; place-items: center; }
@@ -126,7 +121,6 @@ p, dl, dd { margin: 0; }
 .habit__stats dd { font-size: 16px; font-weight: 500; }
 .habit__actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 1199.98px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

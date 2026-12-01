@@ -14,13 +14,10 @@ export interface VaultItem {
   id: number;
   name: string;
   kind: VaultKind;
-  /** Website / issuer shown under the title. */
   domain: string;
   username: string;
   secret: string;
-  /** Minutes since last use (drives the "last used" column + sorting). */
   lastUsedMin: number;
-  /** Days since the secret was changed (drives the "older than 1y" stat). */
   changedDaysAgo: number;
   favorite: boolean;
   twoFactor: boolean;
@@ -28,7 +25,6 @@ export interface VaultItem {
 }
 
 export interface Strength {
-  /** 0–4 filled segments. */
   score: number;
   level: StrengthLevel;
 }
@@ -40,7 +36,6 @@ export const KIND_LABEL: Record<VaultKind, string> = {
   api: 'API key'
 };
 
-/** Field labels per item kind (username / secret). */
 export const FIELD_LABELS: Record<VaultKind, [string, string]> = {
   login: ['Username', 'Password'],
   card: ['Cardholder', 'Card number'],
@@ -55,7 +50,6 @@ export const KIND_ICON: Record<VaultKind, LucideIconInput> = {
   api: LucideKeyRound
 };
 
-/** Heuristic strength: length + character classes. Front-end display only. */
 export function strengthOf(secret: string): Strength {
   let classes = 0;
   if (/[a-z]/.test(secret)) classes++;
@@ -97,8 +91,4 @@ export function generateSecret(length = 20): string {
   return Array.from(values, v => chars[v % chars.length]).join('');
 }
 
-/**
- * Demo seed kept empty on purpose: vault starts blank, and sample
- * high-entropy strings previously here tripped secret scanners (GitGuardian).
- */
 export const VAULT_SEED: VaultItem[] = [];

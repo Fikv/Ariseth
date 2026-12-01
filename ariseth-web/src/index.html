@@ -18,7 +18,6 @@
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme;
     } catch {}
-    // Mirror of AccentService.apply() so the stored accent shows before hydration.
     try {
       const accent = localStorage.getItem('ariseth-accent');
       if (accent && /^#[0-9a-f]{6}$/i.test(accent)) {

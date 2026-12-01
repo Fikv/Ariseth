@@ -374,7 +374,6 @@
   flex: none;
 }
 
-/* ---------- mobile: horizontal bar ---------- */
 @media (max-width: 719.98px) {
   :host {
     height: auto;

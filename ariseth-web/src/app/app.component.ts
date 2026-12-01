@@ -14,7 +14,6 @@ import { I18nService } from './core/i18n/i18n.service';
 export class AppComponent {
   title = 'ariseth-web';
 
-  // Instantiated eagerly so theme + accent CSS vars are applied on boot.
   private readonly theme = inject(ThemeService);
   private readonly accent = inject(AccentService);
   private readonly i18n = inject(I18nService);

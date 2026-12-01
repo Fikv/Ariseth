@@ -79,7 +79,7 @@ class UserServiceTest {
         assertThat(result).isNotNull();
         verify(userMapper).toEntity(argThat(dto ->
                 dto.login().equals("john") &&
-                        !dto.password().equals("password") // encoded
+                        !dto.password().equals("password")
         ));
         verify(userRepository).save(mappedUser);
     }

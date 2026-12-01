@@ -126,7 +126,6 @@ export class HomeComponent {
     });
   }
 
-  /** Tick every second, aligned to the wall-clock second boundary. */
   private startLiveClock(): void {
     const tick = () => this.now.set(new Date());
     tick();
