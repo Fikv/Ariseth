@@ -33,6 +33,7 @@ public class DropboxAuthService {
 	private final CurrentUserService currentUserService;
 	private final UserRepository userRepository;
 	private final JWTService jwtService;
+	private final NoteService noteService;
 
 	public DropboxAuthService(
 			DropboxProperties properties,
@@ -42,7 +43,8 @@ public class DropboxAuthService {
 			NoteRepository notes,
 			CurrentUserService currentUserService,
 			UserRepository userRepository,
-			JWTService jwtService
+			JWTService jwtService,
+			NoteService noteService
 	) {
 		this.properties = properties;
 		this.api = api;
@@ -52,6 +54,7 @@ public class DropboxAuthService {
 		this.currentUserService = currentUserService;
 		this.userRepository = userRepository;
 		this.jwtService = jwtService;
+		this.noteService = noteService;
 	}
 
 	@Transactional(readOnly = true)
@@ -121,6 +124,7 @@ public class DropboxAuthService {
 		} else {
 			rootPath = rootRaw;
 		}
+		String previousRoot = settings.getRootPath() == null ? properties.getRootPath() : settings.getRootPath();
 		settings.setRootPath(rootPath);
 
 		String redirect = req.redirectUri() == null || req.redirectUri().isBlank()
@@ -133,6 +137,10 @@ public class DropboxAuthService {
 			conn.setRootPath(rootPath);
 			connections.save(conn);
 		});
+		if (!stripSlash(previousRoot).equalsIgnoreCase(stripSlash(rootPath))) {
+			// notes from the old Dropbox folder no longer belong to the vault: start clean
+			noteService.deleteAllForUser(user.getId());
+		}
 
 		return getConfig();
 	}
@@ -214,6 +222,14 @@ public class DropboxAuthService {
 		}
 	}
 
+	private static String stripSlash(String p) {
+		String s = p == null ? "" : p.trim();
+		while (s.endsWith("/")) {
+			s = s.substring(0, s.length() - 1);
+		}
+		return s;
+	}
+
 	public void disconnect() {
 		User user = currentUserService.requireUser();
 		connections.findByUserId(user.getId()).ifPresent(connections::delete);
@@ -226,7 +242,7 @@ public class DropboxAuthService {
 			return conn;
 		}
 		if (conn.getRefreshToken() == null || conn.getRefreshToken().isBlank()) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Dropbox session expired — reconnect");
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Dropbox session expired — reconnect");
 		}
 		DropboxAppCreds creds = resolveCreds(user);
 		DropboxApiClient.TokenResult tokens = api.refresh(creds, conn.getRefreshToken());

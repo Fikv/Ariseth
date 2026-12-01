@@ -270,7 +270,7 @@ export class SettingsComponent implements OnDestroy {
       .subscribe({
         next: r => {
           this.dropboxBusy.set(false);
-          this.dropboxMessage.set(`Synced ${r.upserted} notes`);
+          this.dropboxMessage.set(`Synced ${r.upserted} notes` + (r.message && r.message !== 'ok' ? ` (${r.message})` : ''));
           this.refreshDropbox();
         },
         error: err => {

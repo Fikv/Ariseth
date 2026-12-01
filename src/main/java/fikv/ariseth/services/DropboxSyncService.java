@@ -6,12 +6,17 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import fikv.ariseth.dtos.DropboxSyncResponse;
@@ -25,6 +30,8 @@ import fikv.ariseth.repositories.UserRepository;
 @Service
 public class DropboxSyncService {
 
+	private static final Logger log = LoggerFactory.getLogger(DropboxSyncService.class);
+
 	private static final Pattern H1 = Pattern.compile("(?m)^#\\s+(.+)$");
 	private static final Pattern FRONT_TITLE = Pattern.compile("(?m)^title:\\s*[\"']?([^\"'\\n]+)[\"']?\\s*$");
 
@@ -34,6 +41,9 @@ public class DropboxSyncService {
 	private final NoteRepository notes;
 	private final UserRepository users;
 	private final CurrentUserService currentUserService;
+	private final TransactionTemplate tx;
+	/** users with a sync in progress (scheduler + "Sync" button must not run at the same time) */
+	private final Set<Long> running = ConcurrentHashMap.newKeySet();
 
 	public DropboxSyncService(
 			DropboxApiClient api,
@@ -41,7 +51,8 @@ public class DropboxSyncService {
 			DropboxConnectionRepository connections,
 			NoteRepository notes,
 			UserRepository users,
-			CurrentUserService currentUserService
+			CurrentUserService currentUserService,
+			PlatformTransactionManager txManager
 	) {
 		this.api = api;
 		this.auth = auth;
@@ -49,18 +60,57 @@ public class DropboxSyncService {
 		this.notes = notes;
 		this.users = users;
 		this.currentUserService = currentUserService;
+		this.tx = new TransactionTemplate(txManager);
 	}
 
-	@Transactional
 	public DropboxSyncResponse syncMine() {
 		return syncForUserId(currentUserService.requireUser().getId());
 	}
 
-	@Transactional
+	/**
+	 * Not @Transactional on purpose: the per-user guard must wrap the whole transaction
+	 * (including commit), and a failure is recorded in a separate transaction so it
+	 * survives the rollback of the sync itself.
+	 */
 	public DropboxSyncResponse syncForUserId(Long userId) {
-		User user = users.findById(userId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-		return syncUser(user);
+		if (!running.add(userId)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Sync already running, try again in a moment");
+		}
+		try {
+			return tx.execute(status -> {
+				User user = users.findById(userId)
+						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+				return syncUser(user);
+			});
+		} catch (ResponseStatusException e) {
+			recordError(userId, e.getReason());
+			throw e;
+		} catch (RuntimeException e) {
+			log.error("Dropbox sync failed for user {}", userId, e);
+			String msg = shorten(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+			recordError(userId, msg);
+			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, msg, e);
+		} finally {
+			running.remove(userId);
+		}
+	}
+
+	private void recordError(Long userId, String msg) {
+		try {
+			tx.executeWithoutResult(status -> connections.findByUserId(userId).ifPresent(c -> {
+				c.setLastSyncError(shorten(msg));
+				connections.save(c);
+			}));
+		} catch (RuntimeException e) {
+			log.warn("Could not record Dropbox sync error for user {}: {}", userId, e.getMessage());
+		}
+	}
+
+	private static String shorten(String msg) {
+		if (msg == null) {
+			return "sync failed";
+		}
+		return msg.length() > 480 ? msg.substring(0, 480) : msg;
 	}
 
 	private DropboxSyncResponse syncUser(User user) {
@@ -70,65 +120,72 @@ public class DropboxSyncService {
 		} catch (ResponseStatusException e) {
 			throw e;
 		} catch (Exception e) {
+			log.error("Dropbox auth refresh failed for user {}", user.getId(), e);
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Dropbox auth failed", e);
 		}
 
 		int upserted = 0;
 		int skipped = 0;
-		try {
-			DropboxApiClient.ListFolderResult page;
-			if (conn.getCursorToken() == null || conn.getCursorToken().isBlank()) {
-				page = api.listFolder(conn.getAccessToken(), conn.getRootPath());
-			} else {
-				page = api.listFolderContinue(conn.getAccessToken(), conn.getCursorToken());
-			}
-
-			while (true) {
-				for (DropboxApiClient.FileEntry entry : page.entries()) {
-					if (!isMarkdownNote(entry.path())) {
-						skipped++;
-						continue;
-					}
-					if (upsertFile(user, conn, entry)) {
-						upserted++;
-					} else {
-						skipped++;
-					}
-				}
-				conn.setCursorToken(page.cursor());
-				if (!page.hasMore()) {
-					break;
-				}
-				page = api.listFolderContinue(conn.getAccessToken(), page.cursor());
-			}
-
-			conn.setLastSyncAt(LocalDateTime.now());
-			conn.setLastSyncError(null);
-			connections.save(conn);
-			return new DropboxSyncResponse(
-					upserted,
-					skipped,
-					notes.countByUserId(user.getId()),
-					"ok"
-			);
-		} catch (Exception e) {
-			String msg = e.getMessage() == null ? "sync failed" : e.getMessage();
-			if (msg.length() > 480) {
-				msg = msg.substring(0, 480);
-			}
-			conn.setLastSyncError(msg);
-			connections.save(conn);
-			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, msg, e);
+		int failed = 0;
+		DropboxApiClient.ListFolderResult page;
+		if (conn.getCursorToken() == null || conn.getCursorToken().isBlank()) {
+			page = api.listFolder(conn.getAccessToken(), conn.getRootPath());
+		} else {
+			page = api.listFolderContinue(conn.getAccessToken(), conn.getCursorToken());
 		}
+
+		while (true) {
+			for (DropboxApiClient.FileEntry entry : page.entries()) {
+				if (!isMarkdownNote(entry.path())) {
+					skipped++;
+					continue;
+				}
+				byte[] bytes;
+				try {
+					bytes = needsDownload(user, entry) ? api.download(conn.getAccessToken(), entry.path()) : null;
+				} catch (RuntimeException e) {
+					// one unreadable file must not stop the whole vault from syncing
+					log.warn("Dropbox download failed for {}: {}", entry.path(), e.getMessage());
+					failed++;
+					continue;
+				}
+				if (bytes != null && upsertFile(user, entry, bytes)) {
+					upserted++;
+				} else {
+					skipped++;
+				}
+			}
+			conn.setCursorToken(page.cursor());
+			if (!page.hasMore()) {
+				break;
+			}
+			page = api.listFolderContinue(conn.getAccessToken(), page.cursor());
+		}
+
+		String message = failed == 0 ? "ok" : failed + " file(s) could not be downloaded, will retry next sync";
+		if (failed > 0) {
+			// forget the cursor so the next sync lists everything again and retries the failed files
+			// (unchanged files are skipped cheaply by their rev)
+			conn.setCursorToken(null);
+		}
+		conn.setLastSyncAt(LocalDateTime.now());
+		conn.setLastSyncError(failed == 0 ? null : message);
+		connections.save(conn);
+		return new DropboxSyncResponse(
+				upserted,
+				skipped,
+				notes.countByUserId(user.getId()),
+				message
+		);
 	}
 
-	private boolean upsertFile(User user, DropboxConnection conn, DropboxApiClient.FileEntry entry) {
+	private boolean needsDownload(User user, DropboxApiClient.FileEntry entry) {
 		Note existing = notes.findByUserIdAndPath(user.getId(), entry.path()).orElse(null);
-		if (existing != null && entry.rev() != null && entry.rev().equals(existing.getDropboxRev())) {
-			return false;
-		}
+		return existing == null || entry.rev() == null || !entry.rev().equals(existing.getDropboxRev());
+	}
 
-		byte[] bytes = api.download(conn.getAccessToken(), entry.path());
+	private boolean upsertFile(User user, DropboxApiClient.FileEntry entry, byte[] bytes) {
+		Note existing = notes.findByUserIdAndPath(user.getId(), entry.path()).orElse(null);
 		String body = new String(bytes == null ? new byte[0] : bytes, StandardCharsets.UTF_8);
 		String hash = sha256(body);
 		if (existing != null && hash.equals(existing.getContentHash())) {

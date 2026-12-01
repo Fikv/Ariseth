@@ -18,6 +18,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Component
 public class DropboxApiClient {
 
+	private static final String USER_SCOPES = "account_info.read files.metadata.read files.content.read";
+
 	private final RestClient rest;
 	private final ObjectMapper mapper;
 
@@ -31,6 +33,9 @@ public class DropboxApiClient {
 				+ "?client_id=" + enc(creds.appKey())
 				+ "&response_type=code"
 				+ "&token_access_type=offline"
+				// request only user scopes; without this Dropbox asks for every scope
+				// enabled in the App Console, and any team_* scope forces a work account
+				+ "&scope=" + enc(USER_SCOPES)
 				+ "&redirect_uri=" + enc(creds.redirectUri())
 				+ "&state=" + enc(state);
 	}
@@ -75,7 +80,7 @@ public class DropboxApiClient {
 
 	public byte[] download(String accessToken, String path) {
 		try {
-			String arg = "{\"path\":" + jsonString(path) + "}";
+			String arg = headerSafe("{\"path\":" + jsonString(path) + "}");
 			return rest.post()
 					.uri("https://content.dropboxapi.com/2/files/download")
 					.header("Authorization", "Bearer " + accessToken)
@@ -165,6 +170,20 @@ public class DropboxApiClient {
 		} catch (Exception e) {
 			return "\"" + value.replace("\"", "\\\"") + "\"";
 		}
+	}
+
+	// Dropbox-API-Arg is an HTTP header: it must be ASCII, so escape everything else as \\uXXXX
+	// (e.g. Polish letters in note names like "Czego się nauczyłem.md")
+	private static String headerSafe(String json) {
+		StringBuilder sb = new StringBuilder(json.length());
+		for (char c : json.toCharArray()) {
+			if (c < 0x20 || c > 0x7e) {
+				sb.append(String.format("\\u%04x", (int) c));
+			} else {
+				sb.append(c);
+			}
+		}
+		return sb.toString();
 	}
 
 	private static String enc(String value) {

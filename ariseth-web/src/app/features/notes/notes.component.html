@@ -4,12 +4,24 @@
   [searchPlaceholder]="'notes.search' | t"
   (searchChange)="query.set($event)"
 >
+  @if (connected() || noteCount() > 0) {
+    <button
+      type="button"
+      class="btn btn--secondary btn--lg btn-danger"
+      [disabled]="clearing() || syncing()"
+      [title]="'notes.clearHint' | t"
+      (click)="clearNotes()"
+    >
+      <svg lucideTrash2 size="18" strokeWidth="2"></svg>
+      <span>{{ clearing() ? ('notes.clearing' | t) : ('notes.clear' | t) }}</span>
+    </button>
+  }
   @if (connected()) {
-    <button type="button" class="btn btn--secondary btn--lg" [disabled]="syncing()" (click)="sync()">
+    <button type="button" class="btn btn--secondary btn--lg" [disabled]="syncing() || clearing()" (click)="sync()">
       <svg lucideRefreshCw size="18" strokeWidth="2"></svg>
       <span>{{ syncing() ? ('notes.syncing' | t) : ('notes.sync' | t) }}</span>
     </button>
-  } @else if (!loading()) {
+  } @else if (statusLoaded()) {
     <button type="button" class="btn btn--primary btn--lg" [disabled]="connecting()" (click)="connect()">
       <svg lucideCloud size="18" strokeWidth="2"></svg>
       <span>{{ connecting() ? ('notes.connecting' | t) : ('notes.connect' | t) }}</span>
@@ -21,8 +33,11 @@
   @if (error()) {
     <p class="banner text-muted" role="alert">{{ error() }}</p>
   }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
 
-  @if (!connected() && !loading()) {
+  @if (!connected() && statusLoaded() && noteCount() === 0) {
     <section class="card card--pad empty">
       <svg lucideCloud size="28" strokeWidth="1.6" class="text-sub"></svg>
       <h2 class="title-md">{{ 'notes.connectTitle' | t }}</h2>
@@ -37,41 +52,64 @@
       </div>
     </section>
   } @else {
+    <p class="hint text-muted">
+      {{ 'notes.folderHint' | t }}
+      <a routerLink="/settings" fragment="integrations">{{ 'notes.openSettings' | t }}</a>
+    </p>
     <div class="notes-layout">
       <aside class="card list-pane">
         <div class="list-head mono-label">
           <svg lucideFolderOpen size="14" strokeWidth="1.8"></svg>
-          <span>{{ filtered().length }} / {{ noteCount() || notes().length }}</span>
-        </div>
-        <ul class="note-list scroll-y">
-          @for (n of filtered(); track n.id) {
-            <li>
-              <button
-                type="button"
-                class="note-row"
-                [class.is-active]="selected()?.id === n.id"
-                (click)="select(n)"
-              >
-                <svg lucideFileText size="16" strokeWidth="1.7"></svg>
-                <span class="note-row__text">
-                  <span class="note-row__title">{{ n.title }}</span>
-                  <span class="note-row__path mono">{{ n.path }}</span>
-                </span>
-              </button>
-            </li>
-          } @empty {
-            <li class="empty-list text-muted">{{ loading() ? ('common.loading' | t) : ('notes.empty' | t) }}</li>
+          @if (searching()) {
+            <span>{{ 'notes.results' | t: { count: results()?.length ?? 0 } }}</span>
+          } @else {
+            <span>{{ noteCount() || tree.total() }}</span>
           }
-        </ul>
+        </div>
+        <div class="note-list scroll-y" role="navigation" [attr.aria-label]="'notes.treeLabel' | t">
+          @if (searching()) {
+            @if (results(); as list) {
+              <ul class="results" [class.is-stale]="searchLoading()">
+                @for (note of list; track note.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="result"
+                      [class.is-active]="selected()?.id === note.id"
+                      [title]="note.path"
+                      (click)="select(note, true)"
+                    >
+                      <svg lucideFileText size="15" strokeWidth="1.7" class="result__ico"></svg>
+                      <span class="result__text">
+                        <span class="result__title">{{ note.title }}</span>
+                        <span class="result__path mono text-muted">{{ folderLabel(note) }}</span>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (!list.length && !searchLoading()) {
+                <p class="empty-list text-muted">{{ 'notes.noMatches' | t }}</p>
+              }
+            } @else {
+              <p class="empty-list text-muted">{{ 'notes.searching' | t }}</p>
+            }
+          } @else {
+            <app-note-tree [selectedId]="selected()?.id ?? null" (pick)="select($event)" />
+            @if (tree.rootState() === 'loading' && !tree.rows().length) {
+              <p class="empty-list text-muted">{{ 'common.loading' | t }}</p>
+            } @else if (tree.rootState() === 'error') {
+              <p class="empty-list text-muted">{{ 'notes.treeError' | t }}</p>
+            } @else if (treeEmpty()) {
+              <p class="empty-list text-muted">{{ 'notes.empty' | t }}</p>
+            }
+          }
+        </div>
       </aside>
 
       <article class="card card--pad reader">
         @if (selected(); as note) {
-          <header class="reader__head">
-            <h2 class="title-lg">{{ note.title }}</h2>
-            <p class="mono text-muted">{{ note.path }}</p>
-          </header>
-          <pre class="reader__body">{{ note.body }}</pre>
+          <app-note-reader [note]="note" [root]="tree.root()" [heading]="heading()" (openLink)="openLink($event)" />
         } @else {
           <p class="text-muted">{{ 'notes.pick' | t }}</p>
         }

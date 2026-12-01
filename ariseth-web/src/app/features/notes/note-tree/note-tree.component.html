@@ -1,0 +1,41 @@
+<ul class="tree" role="tree">
+  @for (row of store.rows(); track row.key) {
+    @if (row.kind === 'folder') {
+      <li role="treeitem" [attr.aria-expanded]="row.expanded" [attr.aria-busy]="row.loading">
+        <button
+          type="button"
+          class="tree-row tree-row--folder"
+          [style.padding-left.px]="8 + row.depth * 14"
+          [title]="row.folder.path"
+          (click)="toggle(row.folder.path)"
+        >
+          <svg lucideChevronRight size="14" strokeWidth="2" class="chev" [class.is-open]="row.expanded"></svg>
+          @if (row.expanded) {
+            <svg lucideFolderOpen size="15" strokeWidth="1.7" class="ico"></svg>
+          } @else {
+            <svg lucideFolder size="15" strokeWidth="1.7" class="ico"></svg>
+          }
+          <span class="tree-row__name">{{ row.folder.name }}</span>
+          @if (row.loading) {
+            <span class="tree-spinner" aria-hidden="true"></span>
+          }
+          <span class="tree-row__count mono">{{ row.folder.noteCount }}</span>
+        </button>
+      </li>
+    } @else {
+      <li role="treeitem" [attr.aria-selected]="selectedId() === row.note.id">
+        <button
+          type="button"
+          class="tree-row tree-row--note"
+          [class.is-active]="selectedId() === row.note.id"
+          [style.padding-left.px]="8 + row.depth * 14 + 18"
+          [title]="row.note.path"
+          (click)="pick.emit(row.note)"
+        >
+          <svg lucideFileText size="15" strokeWidth="1.7" class="ico"></svg>
+          <span class="tree-row__name">{{ row.note.title }}</span>
+        </button>
+      </li>
+    }
+  }
+</ul>

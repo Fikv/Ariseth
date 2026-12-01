@@ -40,7 +40,8 @@ public class WebSecurityConfig {
 						.requestMatchers(
 								"/api/v1/users/register",
 								"/api/v1/users/login",
-								"/api/v1/integrations/dropbox/callback"
+								"/api/v1/integrations/dropbox/callback",
+								"/error"
 						).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
