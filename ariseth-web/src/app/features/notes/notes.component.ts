@@ -1,16 +1,26 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   PLATFORM_ID,
   computed,
   inject,
-  signal
+  signal,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { LucideCloud, LucideFileText, LucideFolderOpen, LucideRefreshCw, LucideTrash2 } from '@lucide/angular';
+import {
+  LucideCloud,
+  LucideFileText,
+  LucideFolderOpen,
+  LucideMaximize2,
+  LucideMinimize2,
+  LucideRefreshCw,
+  LucideTrash2
+} from '@lucide/angular';
 import { Observable, catchError, debounceTime, distinctUntilChanged, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
@@ -40,6 +50,8 @@ function targetKey(target: string): string {
     LucideFolderOpen,
     LucideFileText,
     LucideTrash2,
+    LucideMaximize2,
+    LucideMinimize2,
     TPipe,
     NoteTreeComponent,
     NoteReaderComponent
@@ -56,6 +68,12 @@ export class NotesComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly tree = inject(NoteTreeStore);
+  private readonly doc = inject(DOCUMENT);
+
+  private readonly readerPane = viewChild<ElementRef<HTMLElement>>('readerPane');
+  private readonly readerScroll = viewChild<ElementRef<HTMLElement>>('readerScroll');
+  /** Reader shown full screen (Fullscreen API, or a fixed overlay where it is unavailable). */
+  readonly fullscreen = signal(false);
 
   readonly selected = signal<NoteDetail | null>(null);
   /** Heading to scroll to in the selected note (wikilink `#heading`). */
@@ -92,8 +110,44 @@ export class NotesComponent {
     this.loadStatus();
     this.tree.loadRoot();
     this.setupSearch();
+    this.setupFullscreen();
     this.destroyRef.onDestroy(() => {
       if (this.noticeTimer) clearTimeout(this.noticeTimer);
+    });
+  }
+
+  /** Toggles the reader between the page and full screen. */
+  toggleFullscreen(): void {
+    const pane = this.readerPane()?.nativeElement;
+    if (!pane) return;
+    if (this.doc.fullscreenElement) {
+      void this.doc.exitFullscreen();
+      return;
+    }
+    if (this.fullscreen()) {
+      // overlay fallback (no Fullscreen API, e.g. iPhone Safari)
+      this.fullscreen.set(false);
+      return;
+    }
+    if (pane.requestFullscreen) {
+      pane.requestFullscreen().catch(() => this.fullscreen.set(true));
+    } else {
+      this.fullscreen.set(true);
+    }
+  }
+
+  private setupFullscreen(): void {
+    const onChange = () => this.fullscreen.set(this.doc.fullscreenElement === this.readerPane()?.nativeElement);
+    // Esc closes the overlay fallback; the real Fullscreen API handles Esc itself
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && this.fullscreen() && !this.doc.fullscreenElement) this.fullscreen.set(false);
+    };
+    this.doc.addEventListener('fullscreenchange', onChange);
+    this.doc.addEventListener('keydown', onKey);
+    this.destroyRef.onDestroy(() => {
+      this.doc.removeEventListener('fullscreenchange', onChange);
+      this.doc.removeEventListener('keydown', onKey);
+      if (this.doc.fullscreenElement) void this.doc.exitFullscreen();
     });
   }
 
@@ -111,6 +165,8 @@ export class NotesComponent {
           this.heading.set(heading);
           // New object even for the same note so the reader re-renders and scrolls to the heading.
           this.selected.set({ ...detail });
+          // the reader scrolls on its own now: start a newly opened note at the top
+          if (!heading) this.readerScroll()?.nativeElement.scrollTo({ top: 0 });
         },
         error: () => {
           if (seq === this.selectSeq) this.error.set(this.i18n.t('notes.loadNoteError'));

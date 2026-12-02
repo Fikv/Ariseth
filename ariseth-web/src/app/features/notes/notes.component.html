@@ -107,9 +107,29 @@
         </div>
       </aside>
 
-      <article class="card card--pad reader">
+      <article #readerPane class="card reader" [class.is-fullscreen]="fullscreen()">
         @if (selected(); as note) {
-          <app-note-reader [note]="note" [root]="tree.root()" [heading]="heading()" (openLink)="openLink($event)" />
+          <div class="reader__bar">
+            <button
+              type="button"
+              class="btn btn--ghost btn--sm reader__fs"
+              [attr.aria-pressed]="fullscreen()"
+              [title]="(fullscreen() ? 'notes.exitFullscreen' : 'notes.fullscreen') | t"
+              (click)="toggleFullscreen()"
+            >
+              @if (fullscreen()) {
+                <svg lucideMinimize2 size="16" strokeWidth="2"></svg>
+              } @else {
+                <svg lucideMaximize2 size="16" strokeWidth="2"></svg>
+              }
+              <span>{{ (fullscreen() ? 'notes.exitFullscreen' : 'notes.fullscreen') | t }}</span>
+            </button>
+          </div>
+          <div #readerScroll class="reader__scroll scroll-y">
+            <div class="reader__content">
+              <app-note-reader [note]="note" [root]="tree.root()" [heading]="heading()" (openLink)="openLink($event)" />
+            </div>
+          </div>
         } @else {
           <p class="text-muted">{{ 'notes.pick' | t }}</p>
         }
