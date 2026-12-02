@@ -1,4 +1,4 @@
-# Project Name
+# Ariseth
 
 Short description of the application.
 
