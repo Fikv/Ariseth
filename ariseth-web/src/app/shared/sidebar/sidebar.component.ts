@@ -12,6 +12,7 @@ import {
   LucideActivity,
   LucideBook,
   LucideCalendar,
+  LucideCalendarRange,
   LucideChevronDown,
   LucideCircleQuestionMark,
   LucideDynamicIcon,
@@ -101,6 +102,7 @@ export class SidebarComponent {
       key: 'nav.planner',
       icon: LucideCalendar,
       children: [
+        { kind: 'link', key: 'nav.calendar', icon: LucideCalendarRange, link: '/planner' },
         { kind: 'link', key: 'nav.tasks', icon: LucideSquareCheck, link: '/tasks', badge: 'tasks' },
         { kind: 'link', key: 'nav.notes', icon: LucideFile, link: '/notes' },
         { kind: 'link', key: 'nav.goals', icon: LucideTarget, link: '/goals' },
