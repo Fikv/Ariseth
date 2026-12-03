@@ -1,5 +1,6 @@
 package fikv.ariseth.repositories;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,6 +49,37 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 
 	@Query(SUMMARY + "where n.user.id = :userId and lower(n.title) = :titleLower order by length(n.path), n.path")
 	List<NoteSummaryResponse> findByTitleLower(@Param("userId") Long userId, @Param("titleLower") String titleLower, Pageable page);
+
+	@Query(SUMMARY + "where n.id = :id and n.user.id = :userId")
+	Optional<NoteSummaryResponse> findSummaryById(@Param("id") Long id, @Param("userId") Long userId);
+
+	/** notes whose lower-cased path is one of :pathsLower (links store paths, Dropbox is case-insensitive) */
+	@Query(SUMMARY + "where n.user.id = :userId and lower(n.path) in :pathsLower")
+	List<NoteSummaryResponse> findSummariesByPathsLower(
+			@Param("userId") Long userId,
+			@Param("pathsLower") Collection<String> pathsLower
+	);
+
+	/** daily notes of one date: file name exactly "<date>.md" in any folder */
+	@Query(SUMMARY + "where n.user.id = :userId and (lower(n.path) like :suffix or lower(n.path) = :bare) order by n.path")
+	List<NoteSummaryResponse> findDailyNotes(
+			@Param("userId") Long userId,
+			@Param("suffix") String suffix,
+			@Param("bare") String bare
+	);
+
+	/** paths of all daily notes ("YYYY-MM-DD.md") whose date is within [from, to] (ISO strings compare like dates) */
+	@Query(nativeQuery = true, value = """
+		select n.path from notes n
+		where n.user_id = :userId
+		  and n.path ~* '(^|/)[0-9]{4}-[0-9]{2}-[0-9]{2}[.]md$'
+		  and substring(n.path from '([0-9]{4}-[0-9]{2}-[0-9]{2})[.][mM][dD]$') between :from and :to
+		""")
+	List<String> findDailyNotePathsBetween(
+			@Param("userId") Long userId,
+			@Param("from") String from,
+			@Param("to") String to
+	);
 
 	@Modifying
 	@Query("delete from Note n where n.user.id = :userId")

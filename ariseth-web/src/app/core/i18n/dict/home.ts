@@ -42,7 +42,9 @@ export const homeDict: DictPair = {
     'home.days': 'days',
     'home.checkIn': 'Check in',
     'home.viewList': 'List',
-    'home.viewGrid': 'Grid'
+    'home.viewGrid': 'Grid',
+    'home.allDay': 'All day',
+    'home.noTasksToday': 'Nothing today'
   },
   pl: {
     'home.crumb': 'Start',
@@ -85,6 +87,8 @@ export const homeDict: DictPair = {
     'home.days': 'dni',
     'home.checkIn': 'Odznacz',
     'home.viewList': 'Lista',
-    'home.viewGrid': 'Siatka'
+    'home.viewGrid': 'Siatka',
+    'home.allDay': 'Cały dzień',
+    'home.noTasksToday': 'Nic na dziś'
   }
 };

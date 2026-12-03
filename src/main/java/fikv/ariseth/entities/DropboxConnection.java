@@ -53,6 +53,10 @@ public class DropboxConnection extends BaseEntity {
 	@Column(name = "last_sync_error", length = 500)
 	private String lastSyncError;
 
+	/** space-separated OAuth scopes Dropbox granted (null for connections made before this was stored) */
+	@Column(name = "granted_scope", length = 1000)
+	private String grantedScope;
+
 	@PrePersist
 	void onCreate() {
 		LocalDateTime now = LocalDateTime.now();
@@ -153,5 +157,17 @@ public class DropboxConnection extends BaseEntity {
 
 	public void setLastSyncError(String lastSyncError) {
 		this.lastSyncError = lastSyncError;
+	}
+
+	public String getGrantedScope() {
+		return grantedScope;
+	}
+
+	public void setGrantedScope(String grantedScope) {
+		this.grantedScope = grantedScope;
+	}
+
+	public boolean canWrite() {
+		return grantedScope != null && (" " + grantedScope + " ").contains(" files.content.write ");
 	}
 }

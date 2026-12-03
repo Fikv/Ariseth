@@ -3,13 +3,17 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  OnInit,
+  PLATFORM_ID,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import {
   AbstractControl,
   FormControl,
@@ -23,6 +27,7 @@ import {
   LucideChevronLeft,
   LucideChevronRight,
   LucideClock,
+  LucidePaperclip,
   LucidePlus,
   LucideRepeat,
   LucideTrash2,
@@ -30,21 +35,28 @@ import {
 } from '@lucide/angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { TaskDto, TaskService } from '../tasks/task.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TaskService, TaskWrite } from '../tasks/task.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ToggleSwitchComponent } from '../../shared/toggle-switch/toggle-switch.component';
-
-type PlannerView = 'day' | 'week' | 'month' | 'year';
-
-interface PlannerTask {
-  id: string;
-  title: string;
-  date: string;
-  startTime: string;
-  durationMinutes: number;
-  isRecurring: boolean;
-  recurrenceEndDate?: string | null;
-}
+import { CategorySelectComponent } from '../../shared/task-categories/category-select.component';
+import { CategoryFilterComponent } from '../../shared/task-categories/category-filter.component';
+import { TaskCategoriesService } from '../../shared/task-categories/task-categories.service';
+import { CategoryFilter } from '../../shared/task-categories/task-category.model';
+import { matchesCategory } from '../../shared/task-categories/task-categories.logic';
+import { NoteLinksComponent } from '../../shared/note-links/note-links.component';
+import { NoteLinksService } from '../../shared/note-links/note-links.service';
+import { noteDayKeys } from '../../shared/note-links/note-links.logic';
+import {
+  PlannerTask,
+  PlannerView,
+  isDateKey,
+  monthGridRange,
+  nearestTaskDate,
+  splitAllDay,
+  toPlannerTask,
+  visibleRange
+} from './planner.logic';
 
 interface CalendarDay {
   date: Date;
@@ -68,7 +80,7 @@ function taskTimingValidator(control: AbstractControl): ValidationErrors | null 
   const recurrenceEndDate = control.get('recurrenceEndDate')?.value as string | undefined;
   const errors: ValidationErrors = {};
 
-  if (hours * 60 + minutes <= 0) {
+  if (control.get('allDay')?.value !== true && hours * 60 + minutes <= 0) {
     errors['durationRequired'] = true;
   }
 
@@ -95,19 +107,28 @@ const WORKDAY_END_HOUR = 20;
     LucideChevronLeft,
     LucideChevronRight,
     LucideClock,
+    LucidePaperclip,
     LucidePlus,
     LucideRepeat,
     LucideTrash2,
     LucideX,
+    CategorySelectComponent,
+    CategoryFilterComponent,
+    NoteLinksComponent,
     TPipe
   ],
   templateUrl: './okabber.component.html',
-  styleUrl: './okabber.component.css',
+  styleUrls: ['./okabber.component.css', './okabber-side.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class OkabberComponent implements OnInit {
+export class OkabberComponent {
   private readonly api = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly notesApi = inject(NoteLinksService);
+  private readonly i18n = inject(I18nService);
+  readonly categories = inject(TaskCategoriesService);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly rowHeight = 60;
   private readonly timelineStartHour = 0;
 
@@ -120,6 +141,9 @@ export class OkabberComponent implements OnInit {
   readonly isEditorOpen = signal(false);
   readonly editingTaskId = signal<string | null>(null);
   readonly searchQuery = signal('');
+  readonly categoryFilter = signal<CategoryFilter>('all');
+  readonly loaded = signal(false);
+  readonly noteCounts = signal<Record<string, number>>({});
   readonly now = signal(new Date());
 
   readonly hours = Array.from({ length: 24 }, (_, index) => this.timelineStartHour + index);
@@ -152,6 +176,8 @@ export class OkabberComponent implements OnInit {
       validators: [Validators.required, Validators.min(0), Validators.max(59)]
     }),
     isRecurring: new FormControl(false, { nonNullable: true }),
+    categoryId: new FormControl<number | null>(null),
+    allDay: new FormControl(false, { nonNullable: true }),
     recurrenceEndDate: new FormControl('', { nonNullable: true })
   }, { validators: taskTimingValidator });
 
@@ -159,21 +185,59 @@ export class OkabberComponent implements OnInit {
 
   readonly visibleTasks = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
-    const tasks = this.tasks();
-    return query ? tasks.filter(task => task.title.toLowerCase().includes(query)) : tasks;
+    const filter = this.categoryFilter();
+    const cats = this.categories.categories();
+    return this.tasks().filter(task =>
+      (!query || task.title.toLowerCase().includes(query)) && matchesCategory(task.categoryId, filter, cats)
+    );
   });
 
+  /** Per day: all-day tasks first, then timed tasks by start time. */
   readonly tasksByDate = computed(() => {
-    const map = new Map<string, PlannerTask[]>();
+    const groups = new Map<string, PlannerTask[]>();
     for (const task of this.visibleTasks()) {
-      const list = map.get(task.date) ?? [];
+      const list = groups.get(task.date) ?? [];
       list.push(task);
-      map.set(task.date, list);
+      groups.set(task.date, list);
     }
-    for (const list of map.values()) {
-      list.sort((first, second) => first.startTime.localeCompare(second.startTime));
+    const map = new Map<string, { all: PlannerTask[]; allDay: PlannerTask[]; timed: PlannerTask[] }>();
+    for (const [key, list] of groups) {
+      const split = splitAllDay(list);
+      map.set(key, { all: [...split.allDay, ...split.timed], ...split });
     }
     return map;
+  });
+
+  readonly hasAllDay = computed(() =>
+    this.gridDays().some(day => this.allDayForDate(day).length > 0)
+  );
+
+  readonly anchorKey = computed(() => this.formatDateKey(this.anchorDate()));
+
+  readonly anchorLabel = computed(() =>
+    new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(this.anchorDate())
+  );
+
+  readonly viewRange = computed(() => visibleRange(this.view(), this.anchorDate()));
+
+  /** Shown when the current range is empty but other tasks exist (e.g. the only task is last week). */
+  readonly emptyRangeJump = computed(() => {
+    if (!this.loaded()) return null;
+    const tasks = this.visibleTasks();
+    if (tasks.length === 0) return null;
+    const { from, to } = this.viewRange();
+    if (tasks.some(t => t.date >= from && t.date <= to)) return null;
+    const target = nearestTaskDate(tasks, this.anchorKey());
+    if (!target) return null;
+    const label = new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric', month: 'short', year: 'numeric' })
+      .format(this.parseDateKey(target));
+    return { date: target, label };
+  });
+
+  readonly noteDays = computed(() => {
+    const mini = monthGridRange(this.miniMonth());
+    const view = this.viewRange();
+    return noteDayKeys(this.noteCounts(), mini.from < view.from ? mini.from : view.from, mini.to > view.to ? mini.to : view.to);
   });
 
   readonly weekDays = computed(() => {
@@ -232,6 +296,7 @@ export class OkabberComponent implements OnInit {
   readonly upcoming = computed<UpcomingTask[]>(() => {
     const now = this.now();
     return this.tasks()
+      .filter(task => !task.allDay)
       .map(task => {
         const start = this.taskStart(task);
         const end = new Date(start.getTime() + task.durationMinutes * 60_000);
@@ -281,6 +346,33 @@ export class OkabberComponent implements OnInit {
   });
 
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const date = params.get('date');
+      if (isDateKey(date)) {
+        this.setAnchor(this.parseDateKey(date));
+        this.view.set('day');
+      }
+    });
+
+    // Data loads only in the browser: on the server there is no token (401) and nothing to render.
+    if (this.isBrowser) {
+      this.categories.ensureLoaded();
+      this.reload();
+    }
+
+    // Note-count dots for the union of the mini calendar and the main view.
+    let lastRange = '';
+    effect(() => {
+      const mini = monthGridRange(this.miniMonth());
+      const view = this.viewRange();
+      const from = mini.from < view.from ? mini.from : view.from;
+      const to = mini.to > view.to ? mini.to : view.to;
+      const key = `${from}|${to}`;
+      if (!this.isBrowser || key === lastRange) return;
+      lastRange = key;
+      untracked(() => this.loadNoteCounts(from, to));
+    });
+
     afterNextRender(() => {
       const timer = setInterval(() => this.now.set(new Date()), 30_000);
       this.destroyRef.onDestroy(() => clearInterval(timer));
@@ -288,18 +380,51 @@ export class OkabberComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    this.reload();
-  }
-
   reload(): void {
     this.api
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: list => this.tasks.set(list.map(t => this.toPlanner(t)).filter((t): t is PlannerTask => t !== null)),
-        error: () => this.tasks.set([])
+        next: list => {
+          this.tasks.set(list.map(toPlannerTask).filter((t): t is PlannerTask => t !== null));
+          this.loaded.set(true);
+          setTimeout(() => this.scrollGridToMorning());
+        },
+        error: () => {
+          this.tasks.set([]);
+          this.loaded.set(true);
+        }
       });
+  }
+
+  private loadNoteCounts(from: string, to: string): void {
+    this.notesApi
+      .dayCounts(from, to)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: counts => this.noteCounts.set(counts ?? {}), error: () => undefined });
+  }
+
+  onDayNotesChange(count: number): void {
+    const key = this.anchorKey();
+    if ((this.noteCounts()[key] ?? 0) !== count) {
+      this.noteCounts.update(c => ({ ...c, [key]: count }));
+    }
+  }
+
+  onTaskNotesChange(count: number): void {
+    const id = this.editingTaskId();
+    if (!id) return;
+    this.tasks.update(list => list.map(t => (t.id === id && t.noteCount !== count ? { ...t, noteCount: count } : t)));
+  }
+
+  jumpTo(date: string): void {
+    this.setAnchor(this.parseDateKey(date));
+    if (this.view() === 'year') this.view.set('week');
+    setTimeout(() => this.scrollGridToMorning());
+  }
+
+  colorOf(task: PlannerTask): string | null {
+    return this.categories.get(task.categoryId)?.color ?? null;
   }
 
   setView(view: PlannerView): void {
@@ -341,7 +466,10 @@ export class OkabberComponent implements OnInit {
 
   openNewTask(date = this.anchorDate(), startTime = '09:00'): void {
     this.editingTaskId.set(null);
+    const filter = this.categoryFilter();
     this.taskForm.reset({
+      categoryId: typeof filter === 'number' ? filter : null,
+      allDay: false,
       title: '',
       date: this.formatDateKey(date),
       startTime,
@@ -369,17 +497,26 @@ export class OkabberComponent implements OnInit {
   editTask(task: PlannerTask, event?: Event): void {
     event?.stopPropagation();
     this.editingTaskId.set(task.id);
+    const minutes = task.allDay ? 60 : task.durationMinutes;
     this.taskForm.reset({
       title: task.title,
       date: task.date,
-      startTime: task.startTime,
-      durationHours: Math.floor(task.durationMinutes / 60),
-      durationMinutePart: task.durationMinutes % 60,
+      startTime: task.allDay ? '09:00' : task.startTime,
+      durationHours: Math.floor(minutes / 60),
+      durationMinutePart: minutes % 60,
+      categoryId: this.categories.get(task.categoryId) ? task.categoryId : null,
+      allDay: task.allDay,
       isRecurring: task.isRecurring ?? false,
       recurrenceEndDate: task.recurrenceEndDate ?? ''
     });
     this.isEditorOpen.set(true);
   }
+
+  /** An existing timed task can't become all-day (PUT ignores null times), so the toggle is hidden then. */
+  readonly canToggleAllDay = computed(() => {
+    const id = this.editingTaskId();
+    return !id || this.tasks().find(t => t.id === id)?.allDay === true;
+  });
 
   closeEditor(): void {
     this.isEditorOpen.set(false);
@@ -395,16 +532,20 @@ export class OkabberComponent implements OnInit {
     const formValue = this.taskForm.getRawValue();
     const editingId = this.editingTaskId();
     const durationMinutes = formValue.durationHours * 60 + formValue.durationMinutePart;
-    const startsAt = `${formValue.date}T${formValue.startTime}:00`;
-    const endsAt = this.addMinutesIso(startsAt, durationMinutes);
-    const body = {
+    const startsAt = formValue.allDay ? null : `${formValue.date}T${formValue.startTime}:00`;
+    const endsAt = startsAt ? this.addMinutesIso(startsAt, durationMinutes) : null;
+    const body: TaskWrite = {
       title: formValue.title,
       dueDate: formValue.date,
       startsAt,
       endsAt,
-      tag: 'Event',
-      status: 'todo' as const
+      // backend PUT is partial: null keeps the old value, 0 clears the category
+      categoryId: formValue.categoryId ?? (editingId ? 0 : null)
     };
+    if (!editingId) {
+      body.tag = 'Event';
+      body.status = 'todo';
+    }
 
     const req$ = editingId
       ? this.api.update(Number(editingId), body)
@@ -412,7 +553,7 @@ export class OkabberComponent implements OnInit {
 
     req$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: dto => {
-        const mapped = this.toPlanner(dto);
+        const mapped = toPlannerTask(dto);
         if (!mapped) return;
         this.tasks.update(tasks =>
           editingId
@@ -440,13 +581,30 @@ export class OkabberComponent implements OnInit {
       });
   }
 
+  /** All tasks of a day (all-day first) – month pills. */
   tasksForDate(date: Date | string): PlannerTask[] {
-    const key = typeof date === 'string' ? date : this.formatDateKey(date);
-    return this.tasksByDate().get(key) ?? [];
+    return this.dayBucket(date)?.all ?? [];
+  }
+
+  timedForDate(date: Date | string): PlannerTask[] {
+    return this.dayBucket(date)?.timed ?? [];
+  }
+
+  allDayForDate(date: Date | string): PlannerTask[] {
+    return this.dayBucket(date)?.allDay ?? [];
   }
 
   hasTasks(key: string): boolean {
     return this.tasksByDate().has(key);
+  }
+
+  hasNotes(key: string): boolean {
+    return this.noteDays().has(key);
+  }
+
+  private dayBucket(date: Date | string) {
+    const key = typeof date === 'string' ? date : this.formatDateKey(date);
+    return this.tasksByDate().get(key);
   }
 
   taskTop(task: PlannerTask): number {
@@ -503,7 +661,7 @@ export class OkabberComponent implements OnInit {
     if (!element) return;
     const firstHour = Math.min(
       7,
-      ...this.gridDays().flatMap(day => this.tasksForDate(day)).map(task => Number(task.startTime.slice(0, 2)))
+      ...this.gridDays().flatMap(day => this.timedForDate(day)).map(task => Number(task.startTime.slice(0, 2)))
     );
     element.scrollTop = Math.max(0, firstHour - this.timelineStartHour) * this.rowHeight;
   }
@@ -525,6 +683,7 @@ export class OkabberComponent implements OnInit {
 
   private busyIntervals(windowStart: number, windowEnd: number): Array<[number, number]> {
     const intervals = this.tasks()
+      .filter(task => !task.allDay)
       .map(task => {
         const start = this.taskStart(task).getTime();
         return [Math.max(start, windowStart), Math.min(start + task.durationMinutes * 60_000, windowEnd)] as [number, number];
@@ -595,34 +754,6 @@ export class OkabberComponent implements OnInit {
     const [hour, minute] = task.startTime.split(':').map(Number);
     date.setHours(hour, minute, 0, 0);
     return date;
-  }
-
-  private toPlanner(dto: TaskDto): PlannerTask | null {
-    const date = dto.dueDate;
-    if (!date) return null;
-    let startTime = '09:00';
-    let durationMinutes = 60;
-    if (dto.startsAt) {
-      const start = new Date(dto.startsAt);
-      if (!isNaN(start.getTime())) {
-        startTime = this.formatTime(start.getHours(), start.getMinutes());
-        if (dto.endsAt) {
-          const end = new Date(dto.endsAt);
-          if (!isNaN(end.getTime())) {
-            durationMinutes = Math.max(15, Math.round((end.getTime() - start.getTime()) / 60_000));
-          }
-        }
-      }
-    }
-    return {
-      id: String(dto.id),
-      title: dto.title,
-      date,
-      startTime,
-      durationMinutes,
-      isRecurring: false,
-      recurrenceEndDate: null
-    };
   }
 
   private addMinutesIso(localDateTime: string, minutes: number): string {

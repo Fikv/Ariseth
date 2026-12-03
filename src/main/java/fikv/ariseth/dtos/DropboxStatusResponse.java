@@ -10,5 +10,6 @@ public record DropboxStatusResponse(
 		LocalDateTime connectedAt,
 		LocalDateTime lastSyncAt,
 		String lastSyncError,
-		long noteCount
+		long noteCount,
+		boolean canWrite
 ) {}

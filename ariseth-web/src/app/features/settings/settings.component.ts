@@ -37,6 +37,7 @@ import { AccentPickerComponent } from '../../shared/accent-picker/accent-picker.
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { CurrentUserService } from '../../shared/user/current-user.service';
 import { DropboxStatus, NoteService } from '../notes/note.service';
+import { TaskCategoriesSettingsComponent } from './task-categories-settings.component';
 import {
   AppearancePrefsService,
   FONT_MAX,
@@ -71,6 +72,7 @@ const DEFAULT_NOTIFY: NotificationPrefs = {
   standalone: true,
   imports: [
     PageHeaderComponent,
+    TaskCategoriesSettingsComponent,
     AccentPickerComponent,
     LucideDynamicIcon,
     LucideCheck,

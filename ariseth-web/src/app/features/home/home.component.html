@@ -18,19 +18,22 @@
       </div>
       <div class="now__next">
         <span>{{ 'home.nextFocus' | t }}</span>
-        <span class="pill pill--accent">1H 30M</span>
+        <span class="pill pill--accent">{{ nextIn() ?? '—' }}</span>
       </div>
       <div class="timeline">
-        <div class="timeline__marker">
-          <span class="timeline__time">10:00</span>
-          <span class="timeline__ticks timeline__ticks--solid"></span>
-          <span class="timeline__label">Sprint</span>
-        </div>
-        <div class="timeline__marker timeline__marker--end">
-          <span class="timeline__time">12:00</span>
-          <span class="timeline__ticks"></span>
-          <span class="timeline__label">Build</span>
-        </div>
+        @for (item of todayNext(); track item.id; let first = $first) {
+          <a class="timeline__marker" [class.timeline__marker--end]="!first" routerLink="/tasks" [queryParams]="{ task: item.id }">
+            <span class="timeline__time">{{ item.time ?? ('home.allDay' | t) }}</span>
+            <span class="timeline__ticks" [class.timeline__ticks--solid]="first"></span>
+            <span class="timeline__label">{{ item.title }}</span>
+          </a>
+        } @empty {
+          <div class="timeline__marker">
+            <span class="timeline__time">—</span>
+            <span class="timeline__ticks"></span>
+            <span class="timeline__label">{{ 'home.noTasksToday' | t }}</span>
+          </div>
+        }
       </div>
       <div class="now__bottom">
         <span class="clock now__count">{{ doneCount() }}/{{ allTasks().length }}</span>

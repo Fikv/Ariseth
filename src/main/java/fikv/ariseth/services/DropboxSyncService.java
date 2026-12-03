@@ -63,6 +63,18 @@ public class DropboxSyncService {
 		this.tx = new TransactionTemplate(txManager);
 	}
 
+	/**
+	 * Per-user guard shared by sync and note write-back, so a save and a sync never
+	 * update the same note row at once. Returns false when the user is already busy.
+	 */
+	public boolean tryLock(Long userId) {
+		return running.add(userId);
+	}
+
+	public void unlock(Long userId) {
+		running.remove(userId);
+	}
+
 	public DropboxSyncResponse syncMine() {
 		return syncForUserId(currentUserService.requireUser().getId());
 	}
@@ -73,7 +85,7 @@ public class DropboxSyncService {
 	 * survives the rollback of the sync itself.
 	 */
 	public DropboxSyncResponse syncForUserId(Long userId) {
-		if (!running.add(userId)) {
+		if (!tryLock(userId)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Sync already running, try again in a moment");
 		}
 		try {
@@ -91,7 +103,7 @@ public class DropboxSyncService {
 			recordError(userId, msg);
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, msg, e);
 		} finally {
-			running.remove(userId);
+			unlock(userId);
 		}
 	}
 
@@ -219,7 +231,7 @@ public class DropboxSyncService {
 		return !lower.contains("/.obsidian/") && !lower.contains("/.trash/");
 	}
 
-	static String deriveTitle(String body, String path) {
+	public static String deriveTitle(String body, String path) {
 		Matcher fm = FRONT_TITLE.matcher(body);
 		if (fm.find()) {
 			return trimTitle(fm.group(1));
@@ -238,7 +250,7 @@ public class DropboxSyncService {
 		return trimTitle(name);
 	}
 
-	static String deriveTags(String body) {
+	public static String deriveTags(String body) {
 		if (!body.startsWith("---")) {
 			return null;
 		}
@@ -266,7 +278,7 @@ public class DropboxSyncService {
 		return t.isEmpty() ? "Untitled" : t;
 	}
 
-	private static LocalDateTime parseTime(String iso) {
+	public static LocalDateTime parseTime(String iso) {
 		if (iso == null || iso.isBlank()) {
 			return null;
 		}
@@ -281,7 +293,7 @@ public class DropboxSyncService {
 		}
 	}
 
-	private static String sha256(String body) {
+	public static String sha256(String body) {
 		try {
 			MessageDigest md = MessageDigest.getInstance("SHA-256");
 			byte[] dig = md.digest(body.getBytes(StandardCharsets.UTF_8));

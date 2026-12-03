@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fikv.ariseth.dtos.LoginResponse;
 import fikv.ariseth.dtos.UserRequestDTO;
 import fikv.ariseth.entities.User;
+import fikv.ariseth.services.JWTService;
 import fikv.ariseth.services.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,10 @@ class UserControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    // JwtFilter (a @Component servlet filter) is loaded by @WebMvcTest and needs it
+    @MockitoBean
+    private JWTService jwtService;
 
     @Autowired
     private ObjectMapper objectMapper;

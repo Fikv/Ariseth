@@ -9,3 +9,9 @@ databaseChangeLog:
       file: db/changelog/changes/004-notes-dropbox.yaml
   - include:
       file: db/changelog/changes/005-dropbox-app-settings.yaml
+  - include:
+      file: db/changelog/changes/006-task-categories.yaml
+  - include:
+      file: db/changelog/changes/007-note-links.yaml
+  - include:
+      file: db/changelog/changes/008-dropbox-granted-scope.yaml

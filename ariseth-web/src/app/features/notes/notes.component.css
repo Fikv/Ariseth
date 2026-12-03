@@ -213,6 +213,93 @@
   padding: 56px 32px 64px;
 }
 
+/* editing */
+.reader__bar {
+  align-items: center;
+  gap: 8px;
+}
+
+.reader__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reader__dirty {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 12.5px;
+}
+
+.reader__dirty::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.reader app-note-editor {
+  margin-top: 10px;
+}
+
+/* disabled buttons swallow hover, so the hint tooltip sits on a wrapper */
+.write-gate {
+  display: inline-flex;
+}
+
+.hint--write {
+  margin-top: -6px;
+}
+
+.new-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.new-note__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-note__row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.new-note__input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm, 10px);
+  background: var(--well, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.new-note__input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring, var(--accent));
+}
+
+.new-note__error {
+  margin: 0;
+  color: var(--danger, #c2413a);
+  font-size: 12.5px;
+}
+
 @media (max-width: 900px) {
   .notes-layout {
     grid-template-columns: 1fr;
