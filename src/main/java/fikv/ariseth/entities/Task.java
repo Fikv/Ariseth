@@ -38,6 +38,10 @@ public class Task extends BaseEntity {
 	@Column(name = "tag", length = 40)
 	private String tag;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "category_id")
+	private TaskCategory category;
+
 	@Column(name = "starts_at")
 	private LocalDateTime startsAt;
 
@@ -125,6 +129,14 @@ public class Task extends BaseEntity {
 
 	public void setTag(String tag) {
 		this.tag = tag;
+	}
+
+	public TaskCategory getCategory() {
+		return category;
+	}
+
+	public void setCategory(TaskCategory category) {
+		this.category = category;
 	}
 
 	public LocalDateTime getStartsAt() {

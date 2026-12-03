@@ -198,7 +198,7 @@ public class NoteService {
 		);
 	}
 
-	private NoteDetailResponse toDetail(Note n) {
+	static NoteDetailResponse toDetail(Note n) {
 		return new NoteDetailResponse(
 				n.getId(),
 				n.getPath(),
@@ -207,7 +207,8 @@ public class NoteService {
 				n.getTags(),
 				n.getDropboxModified(),
 				n.getCreatedTimestamp(),
-				n.getUpdatedTimestamp()
+				n.getUpdatedTimestamp(),
+				n.getDropboxRev()
 		);
 	}
 }

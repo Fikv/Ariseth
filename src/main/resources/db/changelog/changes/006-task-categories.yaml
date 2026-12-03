@@ -1,0 +1,85 @@
+databaseChangeLog:
+  - changeSet:
+      id: 6
+      author: fikv
+      comment: user-defined task categories + optional category on tasks
+      changes:
+        - createTable:
+            tableName: task_categories
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: color
+                  type: varchar(9)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: icon
+                  type: varchar(40)
+              - column:
+                  name: sort_order
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: task_categories
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_task_categories_user
+            onDelete: CASCADE
+
+        - sql:
+            sql: create unique index uq_task_categories_user_name on task_categories (user_id, lower(name))
+
+        - addColumn:
+            tableName: tasks
+            columns:
+              - column:
+                  name: category_id
+                  type: int
+
+        - addForeignKeyConstraint:
+            baseTableName: tasks
+            baseColumnNames: category_id
+            referencedTableName: task_categories
+            referencedColumnNames: id
+            constraintName: fk_tasks_category
+            onDelete: SET NULL
+
+        - createIndex:
+            tableName: tasks
+            indexName: idx_tasks_category
+            columns:
+              - column:
+                  name: category_id

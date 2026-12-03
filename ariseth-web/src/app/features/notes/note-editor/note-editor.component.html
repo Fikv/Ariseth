@@ -1,0 +1,41 @@
+<div class="editor" [attr.data-view]="view()">
+  <div class="editor__switch" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="btn btn--ghost btn--sm"
+      [class.is-on]="view() === 'edit'"
+      [attr.aria-selected]="view() === 'edit'"
+      (click)="view.set('edit')"
+    >
+      <svg lucidePencil size="14" strokeWidth="2"></svg>
+      <span>{{ 'notes.editor.write' | t }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="btn btn--ghost btn--sm"
+      [class.is-on]="view() === 'preview'"
+      [attr.aria-selected]="view() === 'preview'"
+      (click)="view.set('preview')"
+    >
+      <svg lucideEye size="14" strokeWidth="2"></svg>
+      <span>{{ 'notes.editor.preview' | t }}</span>
+    </button>
+  </div>
+  <div class="editor__panes">
+    <textarea
+      #area
+      class="editor__area mono scroll-y"
+      spellcheck="false"
+      [attr.aria-label]="'notes.editor.label' | t"
+      [value]="value()"
+      [readOnly]="disabled()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+    <div class="editor__preview scroll-y" [attr.aria-label]="'notes.editor.preview' | t">
+      <app-note-reader [note]="previewNote()" [root]="root()" />
+    </div>
+  </div>
+</div>

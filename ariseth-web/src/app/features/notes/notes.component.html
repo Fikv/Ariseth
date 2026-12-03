@@ -16,8 +16,28 @@
       <span>{{ clearing() ? ('notes.clearing' | t) : ('notes.clear' | t) }}</span>
     </button>
   }
+  @if (connected() || noteCount() > 0) {
+    <span class="write-gate" [title]="canWrite() ? '' : ('notes.write.reconnect' | t)">
+      <button
+        type="button"
+        class="btn btn--secondary btn--lg"
+        [disabled]="!canWrite() || creating()"
+        [attr.aria-expanded]="newOpen()"
+        (click)="newOpen() ? closeNewForm() : openNewForm()"
+      >
+        <svg lucideFilePlus size="18" strokeWidth="2"></svg>
+        <span>{{ 'notes.new' | t }}</span>
+      </button>
+    </span>
+  }
   @if (connected()) {
-    <button type="button" class="btn btn--secondary btn--lg" [disabled]="syncing() || clearing()" (click)="sync()">
+    <button
+      type="button"
+      class="btn btn--secondary btn--lg"
+      [disabled]="syncing() || clearing() || editing()"
+      [title]="editing() ? ('notes.syncWhileEditing' | t) : ''"
+      (click)="sync()"
+    >
       <svg lucideRefreshCw size="18" strokeWidth="2"></svg>
       <span>{{ syncing() ? ('notes.syncing' | t) : ('notes.sync' | t) }}</span>
     </button>
@@ -56,6 +76,12 @@
       {{ 'notes.folderHint' | t }}
       <a routerLink="/settings" fragment="integrations">{{ 'notes.openSettings' | t }}</a>
     </p>
+    @if (statusLoaded() && !canWrite()) {
+      <p class="hint hint--write text-muted" role="note">
+        {{ 'notes.write.reconnect' | t }} ·
+        <a routerLink="/settings" fragment="integrations">{{ 'notes.openSettings' | t }}</a>
+      </p>
+    }
     <div class="notes-layout">
       <aside class="card list-pane">
         <div class="list-head mono-label">
@@ -66,6 +92,42 @@
             <span>{{ noteCount() || tree.total() }}</span>
           }
         </div>
+        @if (newOpen()) {
+          <form class="new-note" (submit)="$event.preventDefault(); createNote()">
+            <label class="new-note__label mono-label" for="new-note-name">
+              {{ 'notes.newIn' | t: { folder: newFolderLabel() } }}
+            </label>
+            <div class="new-note__row">
+              <input
+                id="new-note-name"
+                class="new-note__input"
+                type="text"
+                autocomplete="off"
+                [placeholder]="'notes.newName' | t"
+                [value]="newName()"
+                [disabled]="creating()"
+                (input)="newName.set($any($event.target).value); newError.set(null)"
+                (keydown.escape)="closeNewForm()"
+              />
+              <button type="submit" class="btn btn--primary btn--sm" [disabled]="creating()">
+                {{ creating() ? ('notes.creating' | t) : ('notes.create' | t) }}
+              </button>
+              <button
+                type="button"
+                class="btn btn--ghost btn--sm btn--icon"
+                [title]="'notes.cancel' | t"
+                [attr.aria-label]="'notes.cancel' | t"
+                [disabled]="creating()"
+                (click)="closeNewForm()"
+              >
+                <svg lucideX size="16" strokeWidth="2"></svg>
+              </button>
+            </div>
+            @if (newError()) {
+              <p class="new-note__error" role="alert">{{ newError() }}</p>
+            }
+          </form>
+        }
         <div class="note-list scroll-y" role="navigation" [attr.aria-label]="'notes.treeLabel' | t">
           @if (searching()) {
             @if (results(); as list) {
@@ -110,6 +172,37 @@
       <article #readerPane class="card reader" [class.is-fullscreen]="fullscreen()">
         @if (selected(); as note) {
           <div class="reader__bar">
+            @if (editing()) {
+              @if (dirty()) {
+                <span class="reader__dirty" role="status">{{ 'notes.unsaved' | t }}</span>
+              }
+              <button type="button" class="btn btn--ghost btn--sm reader__btn" [disabled]="saving()" (click)="cancelEdit()">
+                <svg lucideX size="16" strokeWidth="2"></svg>
+                <span>{{ 'notes.cancel' | t }}</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn--primary btn--sm reader__btn"
+                [disabled]="saving() || !dirty()"
+                [title]="'notes.saveShortcut' | t"
+                (click)="save()"
+              >
+                <svg lucideSave size="16" strokeWidth="2"></svg>
+                <span>{{ saving() ? ('notes.saving' | t) : ('notes.save' | t) }}</span>
+              </button>
+            } @else {
+              <span class="write-gate" [title]="canWrite() ? '' : ('notes.write.reconnect' | t)">
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--sm reader__btn reader__fs"
+                  [disabled]="!canWrite()"
+                  (click)="startEdit()"
+                >
+                  <svg lucidePencil size="16" strokeWidth="2"></svg>
+                  <span>{{ 'notes.edit' | t }}</span>
+                </button>
+              </span>
+            }
             <button
               type="button"
               class="btn btn--ghost btn--sm reader__fs"
@@ -125,11 +218,23 @@
               <span>{{ (fullscreen() ? 'notes.exitFullscreen' : 'notes.fullscreen') | t }}</span>
             </button>
           </div>
-          <div #readerScroll class="reader__scroll scroll-y">
-            <div class="reader__content">
-              <app-note-reader [note]="note" [root]="tree.root()" [heading]="heading()" (openLink)="openLink($event)" />
+          @if (editing()) {
+            <app-note-editor
+              [note]="note"
+              [root]="tree.root()"
+              [value]="draft()"
+              [disabled]="saving()"
+              (valueChange)="draft.set($event)"
+              (save)="save()"
+            />
+          } @else {
+            <div #readerScroll class="reader__scroll scroll-y">
+              <div class="reader__content">
+                <app-note-links [noteId]="note.id" />
+                <app-note-reader [note]="note" [root]="tree.root()" [heading]="heading()" (openLink)="openLink($event)" />
+              </div>
             </div>
-          </div>
+          }
         } @else {
           <p class="text-muted">{{ 'notes.pick' | t }}</p>
         }
@@ -137,3 +242,13 @@
     </div>
   }
 </div>
+
+@if (conflict(); as c) {
+  <app-note-conflict
+    [conflict]="c"
+    [local]="draft()"
+    [copyName]="conflictCopyName()"
+    [busy]="conflictBusy()"
+    (choose)="resolveConflict($event)"
+  />
+}

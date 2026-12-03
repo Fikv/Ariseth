@@ -10,5 +10,6 @@ public record NoteDetailResponse(
 		String tags,
 		LocalDateTime dropboxModified,
 		LocalDateTime createdTimestamp,
-		LocalDateTime updatedTimestamp
+		LocalDateTime updatedTimestamp,
+		String dropboxRev
 ) {}

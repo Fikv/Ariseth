@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 8
+      author: fikv
+      comment: remember OAuth scopes granted by Dropbox (write-back needs files.content.write)
+      changes:
+        - addColumn:
+            tableName: dropbox_connections
+            columns:
+              - column:
+                  name: granted_scope
+                  type: varchar(1000)

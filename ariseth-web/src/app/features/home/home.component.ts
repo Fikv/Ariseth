@@ -8,6 +8,7 @@ import {
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import {
   LucideArrowUp,
   LucideArrowUpRight,
@@ -82,6 +83,7 @@ const DAY_KEYS = [
     LucideArrowUpRight,
     LucideFlame,
     LucideDynamicIcon,
+    RouterLink,
     TPipe
   ],
   templateUrl: './home.component.html',
@@ -112,6 +114,40 @@ export class HomeComponent {
   readonly headerTitle = computed(() => `${this.greeting()}, ${this.user().name}`);
 
   readonly allTasks = signal<TaskDto[]>([]);
+  /** "Now" card: today's next 2 open tasks (timed first, by start; then all-day). */
+  readonly todayNext = computed(() => {
+    const now = this.now();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const items = this.allTasks()
+      .filter(t => t.dueDate === today && t.status !== 'done')
+      .map(t => {
+        const start = t.startsAt ? new Date(t.startsAt) : null;
+        const end = t.endsAt ? new Date(t.endsAt) : null;
+        const timed = !!start && !isNaN(start.getTime());
+        return { id: t.id, title: t.title, start: timed ? start : null, end: end && !isNaN(end.getTime()) ? end : null };
+      })
+      .filter(t => !t.start || (t.end ?? t.start) > now)
+      .sort((a, b) => (a.start?.getTime() ?? Infinity) - (b.start?.getTime() ?? Infinity));
+    return items.slice(0, 2).map(t => ({
+      id: t.id,
+      title: t.title,
+      time: t.start ? `${String(t.start.getHours()).padStart(2, '0')}:${String(t.start.getMinutes()).padStart(2, '0')}` : null
+    }));
+  });
+
+  /** Time until the next timed task today, e.g. "1H 30M"; null when nothing is scheduled. */
+  readonly nextIn = computed(() => {
+    const now = this.now();
+    const next = this.allTasks()
+      .map(t => (t.startsAt && t.status !== 'done' ? new Date(t.startsAt) : null))
+      .filter((d): d is Date => !!d && !isNaN(d.getTime()) && d > now && d.toDateString() === now.toDateString())
+      .sort((a, b) => a.getTime() - b.getTime())[0];
+    if (!next) return null;
+    const minutes = Math.round((next.getTime() - now.getTime()) / 60_000);
+    const h = Math.floor(minutes / 60);
+    return h > 0 ? `${h}H ${minutes % 60}M` : `${minutes}M`;
+  });
+
   readonly openCount = computed(() => this.allTasks().filter(t => t.status !== 'done').length);
   readonly doneCount = computed(() => this.allTasks().filter(t => t.status === 'done').length);
   readonly completionPct = computed(() => {

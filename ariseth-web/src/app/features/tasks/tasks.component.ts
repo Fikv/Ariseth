@@ -3,12 +3,14 @@ import {
   Component,
   DestroyRef,
   PLATFORM_ID,
+  ElementRef,
   computed,
   effect,
   inject,
   signal
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
@@ -20,6 +22,8 @@ import {
   LucideClock,
   LucideDynamicIcon,
   LucideFlame,
+  LucidePaperclip,
+  LucidePencil,
   LucidePlus,
   LucideSquareCheck,
   LucideTarget,
@@ -30,7 +34,14 @@ import {
 import { TPipe } from '../../core/i18n/t.pipe';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ShellStateService } from '../../shared/app-shell/shell-state.service';
-import { TaskDto, TaskService, type TaskStatus } from './task.service';
+import { TaskDto, TaskService, TaskWrite, type TaskStatus } from './task.service';
+import { CategoryChipComponent } from '../../shared/task-categories/category-chip.component';
+import { CategorySelectComponent } from '../../shared/task-categories/category-select.component';
+import { CategoryFilterComponent } from '../../shared/task-categories/category-filter.component';
+import { TaskCategoriesService } from '../../shared/task-categories/task-categories.service';
+import { CategoryFilter } from '../../shared/task-categories/task-category.model';
+import { effectiveCategoryId, groupByCategory, matchesCategory } from '../../shared/task-categories/task-categories.logic';
+import { NoteLinksComponent } from '../../shared/note-links/note-links.component';
 
 type Status = TaskStatus;
 
@@ -43,7 +54,11 @@ interface BoardTask {
   progress: number;
   due: string;
   dueDate: string | null;
+  categoryId: number | null;
+  noteCount: number;
 }
+
+const GROUP_KEY = 'ariseth-tasks-group';
 
 interface Kpi {
   icon: LucideIconInput;
@@ -74,6 +89,13 @@ const STATUSES: Status[] = ['todo', 'progress', 'done'];
     LucideArrowUp,
     LucideArrowDown,
     LucideDynamicIcon,
+    LucidePaperclip,
+    LucidePencil,
+    NgTemplateOutlet,
+    CategoryChipComponent,
+    CategorySelectComponent,
+    CategoryFilterComponent,
+    NoteLinksComponent,
     TPipe
   ],
   templateUrl: './tasks.component.html',
@@ -85,6 +107,10 @@ export class TasksComponent {
   private readonly api = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  readonly categories = inject(TaskCategoriesService);
 
   readonly columns: { key: Status; labelKey: string }[] = [
     { key: 'todo', labelKey: 'tasks.col.todo' },
@@ -96,8 +122,34 @@ export class TasksComponent {
   readonly tasks = signal<BoardTask[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly categoryFilter = signal<CategoryFilter>('all');
+  readonly grouped = signal(false);
+  readonly highlightId = signal<number | null>(null);
+  private pendingDeepLink: number | null = null;
+
+  readonly filtered = computed(() => {
+    const filter = this.categoryFilter();
+    const cats = this.categories.categories();
+    return this.tasks().filter(t => matchesCategory(t.categoryId, filter, cats));
+  });
+
+  readonly categoryCounts = computed(() => {
+    const cats = this.categories.categories();
+    const counts: Record<string, number> = { all: this.tasks().length, none: 0 };
+    for (const t of this.tasks()) {
+      const id = effectiveCategoryId(t.categoryId, cats);
+      const key = id === null ? 'none' : String(id);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
+  });
+
+  readonly groups = computed(() =>
+    groupByCategory(this.filtered(), t => t.categoryId, this.categories.categories())
+  );
+
   readonly byStatus = computed(() => {
-    const all = this.tasks();
+    const all = this.filtered();
     return {
       todo: all.filter(t => t.status === 'todo'),
       progress: all.filter(t => t.status === 'progress'),
@@ -120,10 +172,12 @@ export class TasksComponent {
   });
 
   readonly formOpen = signal(false);
+  readonly editingId = signal<number | null>(null);
   formTitle = '';
   formDescription = '';
   formTag = 'Feature';
   formDue = '';
+  formCategory: number | null = null;
 
   readonly dragId = signal<number | null>(null);
   readonly dragOver = signal<Status | null>(null);
@@ -133,8 +187,40 @@ export class TasksComponent {
       this.shell.taskBadge.set(this.tasks().filter(t => t.status !== 'done').length);
     });
     if (this.isBrowser) {
+      this.grouped.set(window.localStorage.getItem(GROUP_KEY) === '1');
+      this.categories.ensureLoaded();
       this.reload();
     }
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = Number(params.get('task'));
+      if (Number.isInteger(id) && id > 0) {
+        this.pendingDeepLink = id;
+        this.applyDeepLink();
+      }
+    });
+  }
+
+  toggleGrouped(): void {
+    const next = !this.grouped();
+    this.grouped.set(next);
+    if (this.isBrowser) window.localStorage.setItem(GROUP_KEY, next ? '1' : '0');
+  }
+
+  /** /tasks?task=<id>: highlight the task, open it for editing and scroll to it. */
+  private applyDeepLink(): void {
+    const id = this.pendingDeepLink;
+    if (id === null || !this.isBrowser) return;
+    const task = this.tasks().find(t => t.id === id);
+    if (!task) return;
+    this.pendingDeepLink = null;
+    this.categoryFilter.set('all');
+    this.highlightId.set(id);
+    this.openEdit(task);
+    setTimeout(() => {
+      const el = (this.host.nativeElement as HTMLElement).querySelector(`[data-task-id="${id}"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 50);
+    setTimeout(() => this.highlightId.set(null), 4000);
   }
 
   reload(): void {
@@ -147,6 +233,7 @@ export class TasksComponent {
         next: list => {
           this.tasks.set(list.map(t => this.toBoard(t)));
           this.loading.set(false);
+          this.applyDeepLink();
         },
         error: () => {
           this.error.set('Failed to load tasks');
@@ -156,36 +243,69 @@ export class TasksComponent {
   }
 
   openForm(): void {
+    const filter = this.categoryFilter();
+    this.editingId.set(null);
     this.formTitle = '';
     this.formDescription = '';
     this.formTag = 'Feature';
     this.formDue = '';
+    this.formCategory = typeof filter === 'number' ? filter : null;
     this.formOpen.set(true);
+  }
+
+  openEdit(task: BoardTask): void {
+    this.editingId.set(task.id);
+    this.formTitle = task.title;
+    this.formDescription = task.description;
+    this.formTag = task.tag;
+    this.formDue = task.dueDate ?? '';
+    this.formCategory = this.categories.get(task.categoryId) ? task.categoryId : null;
+    this.formOpen.set(true);
+    if (this.isBrowser) {
+      setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector('.newform')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+    }
   }
 
   closeForm(): void {
     this.formOpen.set(false);
+    this.editingId.set(null);
+    if (this.route.snapshot.queryParamMap.has('task')) {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { task: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
   }
 
-  addTask(): void {
+  submitForm(): void {
     const title = this.formTitle.trim();
     if (!title) return;
-    this.api
-      .create({
-        title,
-        description: this.formDescription.trim() || null,
-        tag: this.formTag,
-        status: 'todo',
-        dueDate: this.formDue || null
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: created => {
-          this.tasks.update(l => [...l, this.toBoard(created)]);
-          this.closeForm();
-        },
-        error: () => this.error.set('Failed to create task')
-      });
+    const editingId = this.editingId();
+    const body: TaskWrite = {
+      title,
+      description: this.formDescription.trim() || (editingId ? '' : null),
+      tag: this.formTag,
+      // PUT is partial: 0 clears the category, null keeps it
+      categoryId: this.formCategory ?? (editingId ? 0 : null)
+    };
+    if (this.formDue || !editingId) body.dueDate = this.formDue || null;
+    if (!editingId) body.status = 'todo';
+    const req$ = editingId ? this.api.update(editingId, body) : this.api.create(body);
+    req$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: saved => {
+        const mapped = this.toBoard(saved);
+        this.tasks.update(l => (editingId ? l.map(t => (t.id === editingId ? mapped : t)) : [...l, mapped]));
+        this.closeForm();
+      },
+      error: () => this.error.set(editingId ? 'Failed to update task' : 'Failed to create task')
+    });
+  }
+
+  onNotesChange(count: number): void {
+    const id = this.editingId();
+    if (id === null) return;
+    this.tasks.update(l => l.map(t => (t.id === id && t.noteCount !== count ? { ...t, noteCount: count } : t)));
+  }
+
+  categoryOf(task: BoardTask) {
+    return this.categories.get(task.categoryId);
   }
 
   move(task: BoardTask, dir: -1 | 1): void {
@@ -278,7 +398,9 @@ export class TasksComponent {
       status: dto.status,
       progress: dto.progress ?? 0,
       due: this.formatDue(dto.dueDate),
-      dueDate: dto.dueDate
+      dueDate: dto.dueDate,
+      categoryId: dto.categoryId ?? dto.category?.id ?? null,
+      noteCount: dto.noteCount ?? 0
     };
   }
 

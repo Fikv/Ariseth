@@ -16,6 +16,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 	@Query("""
 		select t from Task t
 		join fetch t.dayPlan dp
+		left join fetch t.category
 		where dp.user.id = :userId
 		order by t.sortOrder asc, t.id asc
 		""")

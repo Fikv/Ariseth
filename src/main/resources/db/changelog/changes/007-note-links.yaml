@@ -1,0 +1,83 @@
+databaseChangeLog:
+  - changeSet:
+      id: 7
+      author: fikv
+      comment: links note (by path) to a task or a day; survive note clear and re-sync
+      changes:
+        - createTable:
+            tableName: note_links
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: note_path
+                  type: varchar(1024)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: task_id
+                  type: int
+              - column:
+                  name: plan_date
+                  type: date
+              - column:
+                  name: created_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: note_links
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_note_links_user
+            onDelete: CASCADE
+
+        - addForeignKeyConstraint:
+            baseTableName: note_links
+            baseColumnNames: task_id
+            referencedTableName: tasks
+            referencedColumnNames: id
+            constraintName: fk_note_links_task
+            onDelete: CASCADE
+
+        - sql:
+            sql: alter table note_links add constraint ck_note_links_target check ((task_id is null) <> (plan_date is null))
+
+        - addUniqueConstraint:
+            tableName: note_links
+            columnNames: user_id, note_path, task_id
+            constraintName: uq_note_links_user_path_task
+
+        - addUniqueConstraint:
+            tableName: note_links
+            columnNames: user_id, note_path, plan_date
+            constraintName: uq_note_links_user_path_date
+
+        - createIndex:
+            tableName: note_links
+            indexName: idx_note_links_task
+            columns:
+              - column:
+                  name: task_id
+
+        - createIndex:
+            tableName: note_links
+            indexName: idx_note_links_user_date
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: plan_date

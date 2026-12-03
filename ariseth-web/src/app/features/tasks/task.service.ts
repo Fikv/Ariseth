@@ -5,6 +5,13 @@ import { environment } from '../../environments/environment';
 
 export type TaskStatus = 'todo' | 'progress' | 'done';
 
+export interface TaskCategoryRef {
+  id: number;
+  name: string;
+  color: string;
+  icon: string;
+}
+
 export interface TaskDto {
   id: number;
   title: string;
@@ -17,6 +24,9 @@ export interface TaskDto {
   progress: number;
   startsAt: string | null;
   endsAt: string | null;
+  categoryId?: number | null;
+  category?: TaskCategoryRef | null;
+  noteCount?: number;
   createdTimestamp?: string;
   updatedTimestamp?: string;
 }
@@ -31,6 +41,7 @@ export interface TaskWrite {
   sortOrder?: number;
   startsAt?: string | null;
   endsAt?: string | null;
+  categoryId?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

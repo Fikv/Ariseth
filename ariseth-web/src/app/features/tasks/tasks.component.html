@@ -32,26 +32,59 @@
   </div>
 
   @if (formOpen()) {
-    <form class="card card--pad newform" (ngSubmit)="addTask()" #f="ngForm">
+    <form class="card card--pad newform" (ngSubmit)="submitForm()" #f="ngForm">
       <div class="newform__head">
-        <h2 class="title-md">{{ 'tasks.formTitle' | t }}</h2>
+        <h2 class="title-md">{{ (editingId() ? 'tasks.editTitle' : 'tasks.formTitle') | t }}</h2>
         <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'common.close' | t" (click)="closeForm()"><svg lucideX size="18" strokeWidth="1.8"></svg></button>
       </div>
       <div class="newform__grid">
         <input class="input" name="title" [(ngModel)]="formTitle" [placeholder]="'tasks.placeholderTitle' | t" required autocomplete="off" />
         <input class="input" name="description" [(ngModel)]="formDescription" [placeholder]="'tasks.placeholderDesc' | t" autocomplete="off" />
         <select class="input" name="tag" [(ngModel)]="formTag">
+          @if (!tags.includes(formTag)) { <option [value]="formTag">{{ formTag }}</option> }
           @for (t of tags; track t) { <option [value]="t">{{ t }}</option> }
         </select>
-        <input class="input" type="date" name="due" [(ngModel)]="formDue" />
+        <input class="input" type="date" name="due" [(ngModel)]="formDue" [attr.aria-label]="'tasks.due' | t" />
+        <app-category-select name="category" [(ngModel)]="formCategory" [attr.aria-label]="'cat.label' | t" />
       </div>
+      @if (editingId(); as id) {
+        <div class="newform__notes">
+          <span class="mono-label">{{ 'noteLinks.title' | t }}</span>
+          <app-note-links [taskId]="id" (countChange)="onNotesChange($event)" />
+        </div>
+      }
       <div class="newform__actions">
         <button type="button" class="btn btn--secondary" (click)="closeForm()">{{ 'common.cancel' | t }}</button>
-        <button type="submit" class="btn btn--primary" [disabled]="!formTitle.trim()">{{ 'tasks.add' | t }}</button>
+        <button type="submit" class="btn btn--primary" [disabled]="!formTitle.trim()">{{ (editingId() ? 'common.save' : 'tasks.add') | t }}</button>
       </div>
     </form>
   }
 
+  <div class="toolbar">
+    <app-category-filter [value]="categoryFilter()" (valueChange)="categoryFilter.set($event)" [counts]="categoryCounts()" />
+    <button type="button" class="btn btn--sm toolbar__group" [class.btn--primary]="grouped()" [class.btn--secondary]="!grouped()"
+      [attr.aria-pressed]="grouped()" (click)="toggleGrouped()">{{ 'tasks.groupByCategory' | t }}</button>
+  </div>
+
+  @if (grouped()) {
+    <div class="groups">
+      @for (g of groups(); track g.category?.id ?? 'none') {
+        <section class="group">
+          <header class="group__head">
+            @if (g.category) { <app-category-chip [category]="g.category" /> } @else { <span class="pill">{{ 'cat.none' | t }}</span> }
+            <span class="col__count mono">{{ g.items.length }}</span>
+          </header>
+          <div class="group__list">
+            @for (t of g.items; track t.id) {
+              <ng-container *ngTemplateOutlet="card; context: { $implicit: t, col: t.status }" />
+            }
+          </div>
+        </section>
+      } @empty {
+        <div class="col__empty">{{ 'tasks.emptyFilter' | t }}</div>
+      }
+    </div>
+  } @else {
   <div class="board">
     @for (col of columns; track col.key) {
       <section class="col" [class.col--over]="dragOver() === col.key"
@@ -67,31 +100,7 @@
         </header>
         <div class="col__list">
           @for (t of byStatus()[col.key]; track t.id) {
-            <article class="card tcard" [class.tcard--dragging]="dragId() === t.id" draggable="true"
-              (dragstart)="onDragStart($event, t)" (dragend)="onDragEnd()">
-              <div class="tcard__top">
-                <span class="pill" [class.pill--accent]="col.key === 'progress'">{{ t.tag }}</span>
-                @if (col.key === 'done') {
-                  <span class="tcard__check"><svg lucideCheck size="13" strokeWidth="3"></svg></span>
-                }
-                <span class="tcard__actions">
-                  @if (col.key !== 'todo') {
-                    <button type="button" class="tcard__btn" aria-label="Move back" title="Move back" (click)="move(t, -1)"><svg lucideChevronLeft size="15" strokeWidth="2"></svg></button>
-                  }
-                  @if (col.key !== 'done') {
-                    <button type="button" class="tcard__btn" aria-label="Move forward" title="Move forward" (click)="move(t, 1)"><svg lucideChevronRight size="15" strokeWidth="2"></svg></button>
-                  }
-                  <button type="button" class="tcard__btn" aria-label="Delete task" title="Delete" (click)="remove(t.id)"><svg lucideTrash2 size="14" strokeWidth="1.8"></svg></button>
-                </span>
-              </div>
-              <h3 class="tcard__title">{{ t.title }}</h3>
-              @if (t.description) { <p class="tcard__desc">{{ t.description }}</p> }
-              <div class="progress tcard__progress"><div class="progress__fill" [class.progress__fill--neutral]="col.key === 'done'" [style.width.%]="t.progress"></div></div>
-              <div class="tcard__foot">
-                <span class="tcard__due mono"><svg lucideClock size="14" strokeWidth="1.8"></svg>{{ t.due }}</span>
-                <span class="tcard__pct mono">{{ t.progress }}%</span>
-              </div>
-            </article>
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: t, col: col.key }" />
           } @empty {
             <div class="col__empty">Drop a task here</div>
           }
@@ -99,4 +108,41 @@
       </section>
     }
   </div>
+  }
 </div>
+
+<ng-template #card let-t let-colKey="col">
+  <article class="card tcard" [class.tcard--dragging]="dragId() === t.id" [class.tcard--hl]="highlightId() === t.id"
+    [attr.data-task-id]="t.id" [draggable]="!grouped()" (dragstart)="onDragStart($event, t)" (dragend)="onDragEnd()">
+    <div class="tcard__top">
+      <span class="tcard__tags">
+        <app-category-chip [category]="categoryOf(t)" />
+        <span class="pill" [class.pill--accent]="colKey === 'progress'">{{ t.tag }}</span>
+        @if (grouped()) { <span class="pill pill--soft">{{ ('tasks.col.' + colKey) | t }}</span> }
+      </span>
+      @if (colKey === 'done') {
+        <span class="tcard__check"><svg lucideCheck size="13" strokeWidth="3"></svg></span>
+      }
+      <span class="tcard__actions">
+        @if (colKey !== 'todo') {
+          <button type="button" class="tcard__btn" aria-label="Move back" title="Move back" (click)="move(t, -1)"><svg lucideChevronLeft size="15" strokeWidth="2"></svg></button>
+        }
+        @if (colKey !== 'done') {
+          <button type="button" class="tcard__btn" aria-label="Move forward" title="Move forward" (click)="move(t, 1)"><svg lucideChevronRight size="15" strokeWidth="2"></svg></button>
+        }
+        <button type="button" class="tcard__btn" [attr.aria-label]="'common.edit' | t" [attr.title]="'common.edit' | t" (click)="openEdit(t)"><svg lucidePencil size="14" strokeWidth="1.8"></svg></button>
+        <button type="button" class="tcard__btn" aria-label="Delete task" title="Delete" (click)="remove(t.id)"><svg lucideTrash2 size="14" strokeWidth="1.8"></svg></button>
+      </span>
+    </div>
+    <h3 class="tcard__title"><button type="button" class="tcard__open" (click)="openEdit(t)">{{ t.title }}</button></h3>
+    @if (t.description) { <p class="tcard__desc">{{ t.description }}</p> }
+    <div class="progress tcard__progress"><div class="progress__fill" [class.progress__fill--neutral]="colKey === 'done'" [style.width.%]="t.progress"></div></div>
+    <div class="tcard__foot">
+      <span class="tcard__due mono"><svg lucideClock size="14" strokeWidth="1.8"></svg>{{ t.due }}</span>
+      @if (t.noteCount > 0) {
+        <span class="tcard__due mono" [attr.title]="'noteLinks.title' | t"><svg lucidePaperclip size="13" strokeWidth="1.8"></svg>{{ t.noteCount }}</span>
+      }
+      <span class="tcard__pct mono">{{ t.progress }}%</span>
+    </div>
+  </article>
+</ng-template>

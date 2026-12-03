@@ -160,7 +160,8 @@ public class DropboxAuthService {
 					null,
 					null,
 					null,
-					count
+					count,
+					false
 			);
 		}
 		DropboxConnection c = conn.get();
@@ -172,7 +173,8 @@ public class DropboxAuthService {
 				c.getConnectedAt(),
 				c.getLastSyncAt(),
 				c.getLastSyncError(),
-				count
+				count,
+				c.canWrite()
 		);
 	}
 
@@ -213,6 +215,7 @@ public class DropboxAuthService {
 			}
 			conn.setExpiresAt(LocalDateTime.now().plusSeconds(Math.max(60, tokens.expiresInSeconds() - 60)));
 			conn.setRootPath(creds.rootPath());
+			conn.setGrantedScope(tokens.scope());
 			conn.setCursorToken(null);
 			conn.setLastSyncError(null);
 			connections.save(conn);
@@ -249,6 +252,9 @@ public class DropboxAuthService {
 		conn.setAccessToken(tokens.accessToken());
 		if (tokens.refreshToken() != null) {
 			conn.setRefreshToken(tokens.refreshToken());
+		}
+		if (tokens.scope() != null) {
+			conn.setGrantedScope(tokens.scope());
 		}
 		conn.setExpiresAt(LocalDateTime.now().plusSeconds(Math.max(60, tokens.expiresInSeconds() - 60)));
 		return connections.save(conn);
