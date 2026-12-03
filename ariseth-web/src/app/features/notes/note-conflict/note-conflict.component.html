@@ -1,0 +1,48 @@
+<div class="backdrop" (click)="busy() || choose.emit('cancel')"></div>
+<div
+  #dialog
+  class="dialog card"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="note-conflict-title"
+  tabindex="-1"
+  (keydown)="onKeydown($event)"
+>
+  <header class="dialog__head">
+    <svg lucideTriangleAlert size="20" strokeWidth="2" class="dialog__ico"></svg>
+    <div>
+      <h2 id="note-conflict-title" class="title-md">{{ 'notes.conflict.title' | t }}</h2>
+      <p class="text-muted">{{ 'notes.conflict.hint' | t }}</p>
+    </div>
+  </header>
+  <div class="dialog__compare">
+    <section>
+      <h3 class="mono-label">{{ 'notes.conflict.mine' | t }}</h3>
+      <pre class="dialog__text mono scroll-y">{{ local() }}</pre>
+    </section>
+    <section>
+      <h3 class="mono-label">{{ 'notes.conflict.remote' | t }}</h3>
+      <pre class="dialog__text mono scroll-y">{{ conflict().remoteBody }}</pre>
+    </section>
+  </div>
+  <footer class="dialog__actions">
+    <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="choose.emit('overwrite')">
+      {{ 'notes.conflict.overwrite' | t }}
+    </button>
+    <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="choose.emit('takeRemote')">
+      {{ 'notes.conflict.takeRemote' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn--secondary btn--sm"
+      [disabled]="busy()"
+      [title]="copyName()"
+      (click)="choose.emit('saveCopy')"
+    >
+      {{ 'notes.conflict.saveCopy' | t }}
+    </button>
+    <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="choose.emit('cancel')">
+      {{ 'notes.conflict.cancel' | t }}
+    </button>
+  </footer>
+</div>

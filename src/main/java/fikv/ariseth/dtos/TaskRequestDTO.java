@@ -12,6 +12,7 @@ public record TaskRequestDTO(
 		LocalDate dueDate,
 		Integer sortOrder,
 		LocalDateTime startsAt,
-		LocalDateTime endsAt
+		LocalDateTime endsAt,
+		Long categoryId
 ) {
 }

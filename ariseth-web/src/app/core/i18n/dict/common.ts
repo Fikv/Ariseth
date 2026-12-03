@@ -39,7 +39,22 @@ export const commonDict: DictPair = {
     'common.comingSoonBody': 'This section is still being built. Check back soon.',
     'common.comingSoonTitle': '{name} is on its way',
     'common.backHome': 'Back to Home',
-    'common.loading': 'Loading…'
+    'common.loading': 'Loading…',
+    'cat.none': 'No category',
+    'cat.all': 'All',
+    'cat.filter': 'Filter by category',
+    'cat.label': 'Category',
+    'noteLinks.title': 'Notes',
+    'noteLinks.loading': 'Loading notes…',
+    'noteLinks.empty': 'No linked notes yet.',
+    'noteLinks.missing': 'no note',
+    'noteLinks.auto': 'auto',
+    'noteLinks.remove': 'Unlink note',
+    'noteLinks.attach': 'Attach note',
+    'noteLinks.search': 'Search notes…',
+    'noteLinks.noHits': 'No matching notes.',
+    'noteLinks.attachFail': 'Could not attach the note.',
+    'noteLinks.removeFail': 'Could not unlink the note.'
   },
   pl: {
     'common.search': 'Szukaj',
@@ -79,6 +94,21 @@ export const commonDict: DictPair = {
     'common.comingSoonBody': 'Ta sekcja jest jeszcze w budowie. Wróć wkrótce.',
     'common.comingSoonTitle': '{name} już w drodze',
     'common.backHome': 'Wróć do Startu',
-    'common.loading': 'Ładowanie…'
+    'common.loading': 'Ładowanie…',
+    'cat.none': 'Bez kategorii',
+    'cat.all': 'Wszystkie',
+    'cat.filter': 'Filtruj wg kategorii',
+    'cat.label': 'Kategoria',
+    'noteLinks.title': 'Notatki',
+    'noteLinks.loading': 'Wczytywanie notatek…',
+    'noteLinks.empty': 'Brak podpiętych notatek.',
+    'noteLinks.missing': 'brak notatki',
+    'noteLinks.auto': 'auto',
+    'noteLinks.remove': 'Odepnij notatkę',
+    'noteLinks.attach': 'Podepnij notatkę',
+    'noteLinks.search': 'Szukaj notatek…',
+    'noteLinks.noHits': 'Brak pasujących notatek.',
+    'noteLinks.attachFail': 'Nie udało się podpiąć notatki.',
+    'noteLinks.removeFail': 'Nie udało się odpiąć notatki.'
   }
 };
