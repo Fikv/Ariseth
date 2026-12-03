@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NoteService } from '../note.service';
+import { NoteService, NoteSummary } from '../note.service';
 import { TreeLevel, TreeRow, ancestorFolders, flattenLevels, sortLevel } from './note-tree.model';
 
 export type RootState = 'idle' | 'loading' | 'ready' | 'error';
@@ -33,6 +33,8 @@ export class NoteTreeStore {
 
   /** Bumped on reset so responses from before the reset are dropped. */
   private epoch = 0;
+  /** Note path to reveal once the root level (and with it the Dropbox root) is known. */
+  private pendingReveal: string | null = null;
 
   /** (Re)loads the root level, keeping the expand state and re-fetching expanded folders. */
   loadRoot(): void {
@@ -50,6 +52,9 @@ export class NoteTreeStore {
           this.levels.set(new Map([['', sortLevel(level)]]));
           this.rootState.set('ready');
           keepOpen.forEach(path => this.load(path));
+          const pending = this.pendingReveal;
+          this.pendingReveal = null;
+          if (pending) this.reveal(pending);
         },
         error: () => {
           if (epoch !== this.epoch) return;
@@ -61,6 +66,7 @@ export class NoteTreeStore {
   /** Forgets everything (after notes were cleared) and reloads the root. */
   reset(): void {
     this.epoch++;
+    this.pendingReveal = null;
     this.root.set('');
     this.levels.set(new Map());
     this.expanded.set(new Set());
@@ -81,6 +87,11 @@ export class NoteTreeStore {
 
   /** Expands every folder from the root down to the note, loading each missing level. */
   reveal(notePath: string): void {
+    // The folder chain is computed from the Dropbox root, so wait for the root level (deep links).
+    if (this.rootState() !== 'ready') {
+      this.pendingReveal = notePath;
+      return;
+    }
     const chain = ancestorFolders(notePath, this.root());
     if (!chain.length) return;
     const current = this.expanded();
@@ -91,6 +102,42 @@ export class NoteTreeStore {
     }
     // Levels are fetched by full path, so the whole chain can load in parallel.
     chain.forEach(p => this.load(p));
+  }
+
+  /** Tree key of the folder holding a note: its full folder path, or `''` for the root level. */
+  folderKey(notePath: string): string {
+    return ancestorFolders(notePath, this.root()).pop() ?? '';
+  }
+
+  /** Re-fetches one folder level (e.g. after a note was created there); `''` reloads the root. */
+  refreshFolder(key: string): void {
+    if (!key) {
+      this.loadRoot();
+      return;
+    }
+    if (this.loading().has(key)) return;
+    const next = new Map(this.levels());
+    next.delete(key);
+    this.levels.set(next);
+    if (this.expanded().has(key)) this.load(key);
+  }
+
+  /** Replaces (or adds) a note in its loaded folder level, e.g. after a save changed its title. */
+  upsertNote(note: NoteSummary): void {
+    const key = this.folderKey(note.path);
+    const level = this.levels().get(key);
+    if (!level) return;
+    const summary: NoteSummary = {
+      id: note.id,
+      path: note.path,
+      title: note.title,
+      tags: note.tags,
+      dropboxModified: note.dropboxModified,
+      updatedTimestamp: note.updatedTimestamp
+    };
+    const exists = level.notes.some(n => n.id === note.id);
+    const notes = exists ? level.notes.map(n => (n.id === note.id ? summary : n)) : [...level.notes, summary];
+    this.setLevel(key, sortLevel({ folders: level.folders, notes }));
   }
 
   /** Fetches a folder's children once; concurrent calls for the same folder are deduped. */

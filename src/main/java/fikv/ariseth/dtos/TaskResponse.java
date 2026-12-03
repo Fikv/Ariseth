@@ -16,6 +16,9 @@ public record TaskResponse(
 		LocalDateTime startsAt,
 		LocalDateTime endsAt,
 		LocalDateTime createdTimestamp,
-		LocalDateTime updatedTimestamp
+		LocalDateTime updatedTimestamp,
+		Long categoryId,
+		TaskCategoryRef category,
+		long noteCount
 ) {
 }

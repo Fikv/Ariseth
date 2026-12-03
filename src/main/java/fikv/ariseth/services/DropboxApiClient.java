@@ -5,7 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -18,7 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Component
 public class DropboxApiClient {
 
-	private static final String USER_SCOPES = "account_info.read files.metadata.read files.content.read";
+	private static final String USER_SCOPES = "account_info.read files.metadata.read files.content.read files.content.write";
 
 	private final RestClient rest;
 	private final ObjectMapper mapper;
@@ -92,6 +94,92 @@ public class DropboxApiClient {
 		}
 	}
 
+	/**
+	 * Uploads a whole file (max 150 MB, notes are tiny). mode update(rev) + strict_conflict fails
+	 * with {@link ConflictException} when the file changed since rev; mode add + autorename picks a
+	 * free name like "Note (1).md".
+	 */
+	public UploadResult upload(String accessToken, String path, byte[] bytes, WriteMode mode) {
+		String arg = headerSafe(buildUploadArg(path, mode));
+		try {
+			JsonNode node = rest.post()
+					.uri("https://content.dropboxapi.com/2/files/upload")
+					.header("Authorization", "Bearer " + accessToken)
+					.header("Dropbox-API-Arg", arg)
+					.contentType(MediaType.APPLICATION_OCTET_STREAM)
+					.body(bytes == null ? new byte[0] : bytes)
+					.retrieve()
+					.body(JsonNode.class);
+			if (node == null) {
+				throw new IllegalStateException("Empty Dropbox upload response");
+			}
+			String stored = text(node, "path_display");
+			return new UploadResult(
+					stored != null ? stored : path,
+					text(node, "rev"),
+					text(node, "server_modified")
+			);
+		} catch (RestClientResponseException ex) {
+			throw translateWriteError(ex);
+		}
+	}
+
+	/** download plus the file's current rev (from the Dropbox-API-Result header) */
+	public DownloadResult downloadWithRev(String accessToken, String path) {
+		try {
+			String arg = headerSafe("{\"path\":" + jsonString(path) + "}");
+			ResponseEntity<byte[]> res = rest.post()
+					.uri("https://content.dropboxapi.com/2/files/download")
+					.header("Authorization", "Bearer " + accessToken)
+					.header("Dropbox-API-Arg", arg)
+					.retrieve()
+					.toEntity(byte[].class);
+			String rev = null;
+			String meta = res.getHeaders().getFirst("Dropbox-API-Result");
+			if (meta != null) {
+				try {
+					rev = text(mapper.readTree(meta), "rev");
+				} catch (Exception ignored) {
+					// rev stays null; the caller can still show the body
+				}
+			}
+			return new DownloadResult(res.getBody() == null ? new byte[0] : res.getBody(), rev);
+		} catch (RestClientResponseException ex) {
+			throw new IllegalStateException("Dropbox download failed: " + ex.getResponseBodyAsString(), ex);
+		}
+	}
+
+	/** JSON for the upload Dropbox-API-Arg header (before ASCII escaping) */
+	String buildUploadArg(String path, WriteMode mode) {
+		String modeJson = mode.isUpdate()
+				? "{\".tag\":\"update\",\"update\":" + jsonString(mode.rev()) + "}"
+				: "\"add\"";
+		return "{\"path\":" + jsonString(path)
+				+ ",\"mode\":" + modeJson
+				+ ",\"autorename\":" + !mode.isUpdate()
+				+ ",\"strict_conflict\":true"
+				+ ",\"mute\":false}";
+	}
+
+	RuntimeException translateWriteError(RestClientResponseException ex) {
+		String body = ex.getResponseBodyAsString();
+		String summary = "";
+		try {
+			String s = text(mapper.readTree(body), "error_summary");
+			summary = s == null ? "" : s;
+		} catch (Exception ignored) {
+			// not JSON (plain-text 400s), keep the raw body in the message
+		}
+		HttpStatusCode status = ex.getStatusCode();
+		if (status.value() == 409 && summary.startsWith("path/conflict")) {
+			return new ConflictException(summary);
+		}
+		if (summary.contains("missing_scope") || body.contains("missing_scope") || status.value() == 403) {
+			return new MissingScopeException(summary.isEmpty() ? body : summary);
+		}
+		return new IllegalStateException("Dropbox upload failed: " + (summary.isEmpty() ? body : summary), ex);
+	}
+
 	private TokenResult postToken(MultiValueMap<String, String> form) {
 		try {
 			JsonNode node = rest.post()
@@ -106,7 +194,7 @@ public class DropboxApiClient {
 			String access = text(node, "access_token");
 			String refresh = text(node, "refresh_token");
 			long expiresIn = node.path("expires_in").asLong(14400);
-			return new TokenResult(access, refresh, expiresIn);
+			return new TokenResult(access, refresh, expiresIn, text(node, "scope"));
 		} catch (RestClientResponseException ex) {
 			throw new IllegalStateException("Dropbox token exchange failed: " + ex.getResponseBodyAsString(), ex);
 		}
@@ -174,7 +262,7 @@ public class DropboxApiClient {
 
 	// Dropbox-API-Arg is an HTTP header: it must be ASCII, so escape everything else as \\uXXXX
 	// (e.g. Polish letters in note names like "Czego się nauczyłem.md")
-	private static String headerSafe(String json) {
+	static String headerSafe(String json) {
 		StringBuilder sb = new StringBuilder(json.length());
 		for (char c : json.toCharArray()) {
 			if (c < 0x20 || c > 0x7e) {
@@ -190,7 +278,44 @@ public class DropboxApiClient {
 		return URLEncoder.encode(value, StandardCharsets.UTF_8);
 	}
 
-	public record TokenResult(String accessToken, String refreshToken, long expiresInSeconds) {}
+	/** scope = space-separated scopes granted (may be null, e.g. on refresh) */
+	public record TokenResult(String accessToken, String refreshToken, long expiresInSeconds, String scope) {}
+
+	public record UploadResult(String path, String rev, String serverModified) {}
+
+	public record DownloadResult(byte[] bytes, String rev) {}
+
+	/** Dropbox upload WriteMode: add (new file, rev null) or update(rev) (overwrite only that revision) */
+	public record WriteMode(String rev) {
+		public static WriteMode add() {
+			return new WriteMode(null);
+		}
+
+		public static WriteMode update(String rev) {
+			if (rev == null || rev.isBlank()) {
+				throw new IllegalArgumentException("rev is required for update mode");
+			}
+			return new WriteMode(rev);
+		}
+
+		public boolean isUpdate() {
+			return rev != null;
+		}
+	}
+
+	/** the file changed in Dropbox since the given rev (or the name is taken) */
+	public static class ConflictException extends RuntimeException {
+		public ConflictException(String message) {
+			super(message);
+		}
+	}
+
+	/** the token lacks files.content.write (connection made before write-back existed) */
+	public static class MissingScopeException extends RuntimeException {
+		public MissingScopeException(String message) {
+			super(message);
+		}
+	}
 
 	public record FileEntry(String path, String rev, String serverModified, long size) {}
 

@@ -1,0 +1,48 @@
+<section class="links">
+  <button type="button" class="links__toggle mono-label" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+    @if (open()) {
+      <svg lucideChevronDown size="14" strokeWidth="2"></svg>
+    } @else {
+      <svg lucideChevronRight size="14" strokeWidth="2"></svg>
+    }
+    <svg lucideLink2 size="14" strokeWidth="2"></svg>
+    <span>{{ 'notes.links.title' | t }}</span>
+    @if (links()) {
+      <span class="links__count">{{ count() }}</span>
+    }
+  </button>
+  @if (open()) {
+    <div class="links__body">
+      @switch (data().state) {
+        @case ('loading') {
+          <span class="text-muted">{{ 'common.loading' | t }}</span>
+        }
+        @case ('error') {
+          <span class="text-muted">{{ 'notes.links.error' | t }}</span>
+        }
+        @default {
+          @if (links(); as l) {
+            @for (task of l.tasks; track task.id) {
+              <a class="chip" routerLink="/tasks" [queryParams]="{ task: task.id }" [title]="task.title">
+                <svg lucideSquareCheck size="13" strokeWidth="2"></svg>
+                <span class="chip__text">{{ task.title }}</span>
+                @if (task.dueDate) {
+                  <span class="chip__meta mono">{{ task.dueDate.slice(0, 10) }}</span>
+                }
+              </a>
+            }
+            @for (day of l.days; track day) {
+              <a class="chip" routerLink="/planner" [queryParams]="{ date: day }">
+                <svg lucideCalendar size="13" strokeWidth="2"></svg>
+                <span class="chip__text mono">{{ day }}</span>
+              </a>
+            }
+            @if (!count()) {
+              <span class="text-muted">{{ 'notes.links.empty' | t }}</span>
+            }
+          }
+        }
+      }
+    </div>
+  }
+</section>

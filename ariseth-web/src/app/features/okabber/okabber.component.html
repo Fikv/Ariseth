@@ -34,6 +34,13 @@
         </div>
       </header>
 
+      @if (emptyRangeJump(); as jump) {
+        <div class="jump inset" role="status">
+          <span>{{ 'planner.emptyRange' | t }}</span>
+          <button class="btn btn--secondary btn--sm" type="button" (click)="jumpTo(jump.date)">{{ 'planner.jumpTo' | t: { date: jump.label } }}</button>
+        </div>
+      }
+
       @switch (view()) {
         @case ('month') {
           <div class="month">
@@ -54,16 +61,18 @@
                   (click)="openNewTask(day.date)"
                   (keydown.enter)="openNewTask(day.date)"
                 >
-                  <span class="month__num">{{ day.date.getDate() }}</span>
+                  <span class="month__num">{{ day.date.getDate() }}@if (hasNotes(day.key)) {<i class="ndot" [attr.title]="'noteLinks.title' | t"></i>}</span>
                   <span class="month__events">
                     @for (task of tasksForDate(day.key).slice(0, 3); track task.id) {
                       <button
                         class="month__event"
                         type="button"
                         [class.is-accent]="task.id === highlightedTaskId()"
+                        [class.is-allday]="task.allDay"
+                        [style.--cat]="colorOf(task)"
                         (click)="editTask(task, $event)"
                       >
-                        <time class="mono">{{ task.startTime }}</time>
+                        @if (!task.allDay) { <time class="mono">{{ task.startTime }}</time> }
                         <span>{{ task.title }}</span>
                       </button>
                     }
@@ -109,6 +118,22 @@
               }
             </div>
 
+            @if (hasAllDay()) {
+              <div class="allday">
+                <span class="allday__label mono-label">{{ 'planner.allDay' | t }}</span>
+                @for (day of gridDays(); track day.getTime()) {
+                  <div class="allday__col">
+                    @for (task of allDayForDate(day); track task.id) {
+                      <button class="allday__item" type="button" [style.--cat]="colorOf(task)" (click)="editTask(task, $event)">
+                        <span>{{ task.title }}</span>
+                        @if (task.noteCount > 0) { <small class="ncount"><svg lucidePaperclip size="10" strokeWidth="2"></svg>{{ task.noteCount }}</small> }
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
             <div class="grid__scroll scroll-y" #gridScroll>
               <div class="grid__body" [style.height.px]="hours.length * rowHeight">
                 <div class="grid__times" aria-hidden="true">
@@ -124,10 +149,11 @@
 
                   @for (day of gridDays(); track day.getTime()) {
                     <div class="grid__col" (click)="openNewTaskAt(day, $event)">
-                      @for (task of tasksForDate(day); track task.id) {
+                      @for (task of timedForDate(day); track task.id) {
                         <button
                           class="event"
                           type="button"
+                          [style.--cat]="colorOf(task)"
                           [class.event--accent]="task.id === highlightedTaskId()"
                           [class.event--short]="task.durationMinutes < 45"
                           [style.top.px]="taskTop(task) + 2"
@@ -143,6 +169,7 @@
                           </strong>
                           <span class="event__time mono">
                             {{ task.startTime }}{{ task.durationMinutes >= 60 ? '–' + taskEndTime(task) : '' }}
+                            @if (task.noteCount > 0) { <small class="ncount"><svg lucidePaperclip size="10" strokeWidth="2"></svg>{{ task.noteCount }}</small> }
                           </span>
                         </button>
                       }
@@ -191,12 +218,28 @@
               (click)="selectDay(day.date)"
             >
               <span class="mini__num">{{ day.date.getDate() }}</span>
-              @if (hasTasks(day.key)) {
-                <span class="mini__dot" aria-hidden="true"></span>
+              @if (hasTasks(day.key) || hasNotes(day.key)) {
+                <span class="mini__dots" aria-hidden="true">
+                  @if (hasTasks(day.key)) { <i class="mini__dot"></i> }
+                  @if (hasNotes(day.key)) { <i class="mini__dot mini__dot--note"></i> }
+                </span>
               }
             </button>
           }
         </div>
+      </section>
+
+      <section class="card card--pad side__card" aria-labelledby="daynotes-title">
+        <header class="side__head">
+          <h2 id="daynotes-title" class="title-md">{{ 'planner.dayNotes' | t }}</h2>
+          <span class="mono-label">{{ anchorLabel() }}</span>
+        </header>
+        <app-note-links [date]="anchorKey()" (countChange)="onDayNotesChange($event)" />
+      </section>
+
+      <section class="card card--pad side__card" aria-labelledby="catfilter-title">
+        <h2 id="catfilter-title" class="title-md">{{ 'cat.label' | t }}</h2>
+        <app-category-filter [value]="categoryFilter()" (valueChange)="categoryFilter.set($event)" />
       </section>
 
       <section class="card upnext" aria-labelledby="upnext-title">
@@ -208,7 +251,7 @@
         <div class="upnext__list">
           @for (item of upNext(); track item.task.id) {
             <button class="upnext__item inset" type="button" (click)="editTask(item.task)">
-              <span class="upnext__icon" [class.is-accent]="item.ongoing || $first">
+              <span class="upnext__icon" [class.is-accent]="item.ongoing || $first" [style.--cat]="colorOf(item.task)">
                 @if (item.task.isRecurring) {
                   <svg lucideRepeat size="17" strokeWidth="1.8"></svg>
                 } @else {
@@ -268,17 +311,31 @@
           }
         </div>
 
+        <div class="field">
+          <span class="mono-label">{{ 'cat.label' | t }}</span>
+          <app-category-select formControlName="categoryId" />
+        </div>
+
         <div class="field-row">
           <div class="field">
             <label class="mono-label" for="task-date">Date</label>
             <input class="input" id="task-date" type="date" formControlName="date">
           </div>
-          <div class="field">
-            <label class="mono-label" for="task-time">Start</label>
-            <input class="input" id="task-time" type="time" formControlName="startTime" min="00:00" max="23:59">
-          </div>
+          @if (!taskForm.controls.allDay.value) {
+            <div class="field">
+              <label class="mono-label" for="task-time">Start</label>
+              <input class="input" id="task-time" type="time" formControlName="startTime" min="00:00" max="23:59">
+            </div>
+          }
         </div>
 
+        @if (canToggleAllDay()) {
+          <div class="recurring inset">
+            <app-toggle-switch formControlName="allDay" [label]="'planner.allDay' | t" [description]="'planner.allDayHint' | t"></app-toggle-switch>
+          </div>
+        }
+
+        @if (!taskForm.controls.allDay.value) {
         <div class="field">
           <span class="mono-label">Duration</span>
           <div class="field-row">
@@ -309,6 +366,7 @@
             <span class="field__error">Duration must be longer than 0 minutes.</span>
           }
         </div>
+        }
 
         <div class="recurring inset">
           <app-toggle-switch
@@ -334,6 +392,13 @@
             @if (taskForm.hasError('recurrenceEndDateBeforeTask') && taskForm.controls.recurrenceEndDate.touched) {
               <span class="field__error">The end date can't be earlier than the event date.</span>
             }
+          </div>
+        }
+
+        @if (editingTaskId(); as taskId) {
+          <div class="field">
+            <span class="mono-label">{{ 'noteLinks.title' | t }}</span>
+            <app-note-links [taskId]="taskId" (countChange)="onTaskNotesChange($event)" />
           </div>
         }
 

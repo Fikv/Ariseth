@@ -4,6 +4,7 @@ export const shellDict: DictPair = {
   en: {
     'nav.home': 'Home',
     'nav.planner': 'Planner',
+    'nav.calendar': 'Calendar',
     'nav.tasks': 'Tasks',
     'nav.notes': 'Notes',
     'nav.goals': 'Goals',
@@ -22,6 +23,7 @@ export const shellDict: DictPair = {
   pl: {
     'nav.home': 'Start',
     'nav.planner': 'Planer',
+    'nav.calendar': 'Kalendarz',
     'nav.tasks': 'Zadania',
     'nav.notes': 'Notatki',
     'nav.goals': 'Cele',

@@ -15,6 +15,30 @@ export interface NoteSummary {
 export interface NoteDetail extends NoteSummary {
   body: string;
   createdTimestamp: string;
+  /** Dropbox revision of the stored body; sent back as `baseRev` when saving. */
+  dropboxRev: string | null;
+}
+
+/** Body of a 409 from `PUT /notes/{id}`: the note changed in Dropbox since it was loaded. */
+export interface NoteConflict {
+  message: string;
+  remoteBody: string;
+  remoteRev: string;
+}
+
+export interface NoteCreate {
+  /** Full stored folder path (e.g. `/DropsyncFiles/V1`); blank = Dropbox root. */
+  folder: string;
+  /** File name without `.md`. */
+  name: string;
+  body: string;
+}
+
+/** Tasks and planner days a note is attached to. */
+export interface NoteLinks {
+  tasks: { id: number; title: string; dueDate: string | null }[];
+  /** `yyyy-mm-dd` dates. */
+  days: string[];
 }
 
 export interface FolderSummary {
@@ -43,6 +67,8 @@ export interface DropboxStatus {
   lastSyncAt: string | null;
   lastSyncError: string | null;
   noteCount: number;
+  /** Token has `files.content.write`; false for connections made before editing existed. */
+  canWrite: boolean;
 }
 
 export interface DropboxConfig {
@@ -102,6 +128,20 @@ export class NoteService {
 
   get(id: number): Observable<NoteDetail> {
     return this.http.get<NoteDetail>(`${this.notesBase}/${id}`);
+  }
+
+  /** Saves the body to Dropbox; 409 with {@link NoteConflict} when the remote changed, 403 without write scope. */
+  update(id: number, body: string, baseRev: string | null): Observable<NoteDetail> {
+    return this.http.put<NoteDetail>(`${this.notesBase}/${id}`, { body, baseRev });
+  }
+
+  /** Creates `<folder>/<name>.md` in Dropbox (auto-renamed on collision). */
+  create(req: NoteCreate): Observable<NoteDetail> {
+    return this.http.post<NoteDetail>(this.notesBase, req);
+  }
+
+  links(id: number): Observable<NoteLinks> {
+    return this.http.get<NoteLinks>(`${this.notesBase}/${id}/links`);
   }
 
   dropboxStatus(): Observable<DropboxStatus> {
