@@ -56,18 +56,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 54px;
   flex: none;
+  color: var(--accent);
   text-decoration: none;
+  transition: transform 0.25s ease, filter 0.25s ease;
 }
 
-.rail__logo img {
+.rail__logo:hover {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+
+.rail__mark {
   display: block;
-  width: 22px;
-  height: 44px;
-  object-fit: contain;
-  filter: none;
+  width: 24px;
+  height: 46px;
 }
 
 .rail__divider {
@@ -104,17 +109,33 @@
   height: 56px;
   flex: none;
   border: 1.5px solid transparent;
-  border-radius: 14px;
+  border-radius: 18px;
   background: transparent;
   color: var(--sub);
   text-decoration: none;
   cursor: pointer;
-  transition: color 150ms ease, background-color 150ms ease;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 260ms ease,
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rail__btn > svg:first-child {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .rail__btn:hover {
   color: var(--text);
   background: var(--hover);
+}
+
+.rail__btn:hover > svg:first-child {
+  transform: scale(1.08);
+}
+
+.rail__btn:active {
+  transform: scale(0.94);
 }
 
 .rail__btn.is-active {
@@ -123,6 +144,35 @@
     var(--active-bg) padding-box,
     var(--metal-border) border-box;
   box-shadow: var(--shadow-raised);
+  animation: rail-select 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Penpot "group-line": 2x10 accent connector, centered, from 4px inside the
+   category button's bottom edge down to the top of the sub-track. */
+.rail__group > .rail__btn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7.5px; /* 1.5px border + 6px gap to the sub-track */
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: color-mix(in srgb, var(--accent) 80%, transparent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 180ms ease;
+  pointer-events: none;
+}
+
+.rail__group.is-open > .rail__btn::before {
+  transform: scaleY(1);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1) 60ms;
+}
+
+@keyframes rail-select {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
 }
 
 .rail__chevron {
@@ -147,6 +197,38 @@
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 2px #0a0a0c;
+  animation: rail-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes rail-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px #0a0a0c, 0 0 0 2px color-mix(in srgb, var(--accent) 0%, transparent); }
+  50% { box-shadow: 0 0 0 2px #0a0a0c, 0 0 0 5px color-mix(in srgb, var(--accent) 35%, transparent); }
+}
+
+/* Submenu stays in the DOM so it can animate both ways (Angular 17, no animate.leave). */
+.rail__sub-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 0;
+  transition:
+    grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.rail__sub-wrap.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.rail__sub-clip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 6px;
 }
 
 .rail__sub {
@@ -155,9 +237,8 @@
   align-items: center;
   gap: 2px;
   width: 56px;
-  margin-top: 6px;
   padding: 6px 0;
-  border-radius: 16px;
+  border-radius: 20px;
 }
 
 .rail__sub-btn {
@@ -167,31 +248,66 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 14px;
   color: var(--muted);
   text-decoration: none;
-  transition: color 150ms ease, background-color 150ms ease;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    opacity 220ms ease,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.rail__sub-btn:hover {
+.rail__sub-wrap.is-open .rail__sub-btn {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0ms, 0ms, calc(120ms + var(--i, 0) * 40ms), calc(120ms + var(--i, 0) * 40ms);
+}
+
+.rail__sub-wrap.is-open .rail__sub-btn:hover {
   color: var(--text);
   background: var(--hover);
+  transform: translateX(2px);
+  transition-delay: 0ms;
+}
+
+.rail__sub-wrap.is-open .rail__sub-btn:active {
+  transform: scale(0.92);
 }
 
 .rail__sub-btn.is-active {
   color: var(--accent);
+  background: var(--btn-secondary-bg);
+  border-color: var(--btn-secondary-line);
+}
+
+/* Penpot "sub-active-bar": 3x20 accent bar on the sub-track's left edge. */
+.rail__sub-btn::before {
+  content: '';
+  position: absolute;
+  left: -7px; /* 1px border + 6px to the sub-track edge */
+  top: 50%;
+  width: 3px;
+  height: 20px;
+  margin-top: -10px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleY(0);
+  transition: opacity 160ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .rail__sub-btn.is-active::before {
-  content: '';
-  position: absolute;
-  left: -6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 20px;
-  border-radius: 2px;
-  background: var(--accent);
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.rail__sub-btn.is-active > svg {
+  animation: rail-select 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .rail__badge {
@@ -239,6 +355,15 @@
   color: var(--muted);
   cursor: pointer;
   letter-spacing: 1px;
+  transition: background-color 200ms ease, color 200ms ease, transform 160ms ease;
+}
+
+.rail__lang-btn:hover:not(.is-active) {
+  color: var(--text);
+}
+
+.rail__lang-btn:active {
+  transform: scale(0.92);
 }
 
 .rail__lang-btn.is-active {
@@ -314,6 +439,13 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-raised);
   z-index: 20;
+  transform-origin: left bottom;
+  animation: rail-pop 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes rail-pop {
+  from { opacity: 0; transform: translateX(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }
 
 .menu-item {
@@ -364,6 +496,40 @@
   white-space: nowrap;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
   pointer-events: none;
+  transition: top 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: rail-tip 160ms ease-out;
+}
+
+@keyframes rail-tip {
+  from { opacity: 0; transform: translate(-6px, -50%); }
+  to { opacity: 1; transform: translateY(-50%); }
+}
+
+.rail__icon-btn {
+  transition: color 180ms ease, background-color 180ms ease, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rail__icon-btn:active {
+  transform: rotate(-20deg) scale(0.92);
+}
+
+.rail__avatar-btn {
+  transition: border-color 200ms ease, transform 180ms ease;
+}
+
+.rail__avatar-btn:hover,
+.rail__avatar-btn[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--accent) 60%, #3a3a42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail *,
+  .rail *::before,
+  .rail *::after {
+    animation: none !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
 }
 
 .rail__tip-dot {
@@ -403,13 +569,13 @@
   }
 
   .rail__logo {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
   }
 
-  .rail__logo img {
-    width: 16px;
-    height: 32px;
+  .rail__mark {
+    width: 18px;
+    height: 35px;
   }
 
   .rail__divider {
@@ -436,7 +602,8 @@
   }
 
   .rail__chevron,
-  .rail__sub {
+  .rail__sub-wrap,
+  .rail__btn::before {
     display: none !important;
   }
 

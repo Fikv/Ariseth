@@ -2,7 +2,16 @@
   <div class="rail__rim" aria-hidden="true"></div>
   <div class="rail__core">
     <a class="rail__logo" routerLink="/home" [attr.title]="'nav.home' | t" (mouseenter)="showTip('nav.home', $event)" (mouseleave)="hideTip()">
-      <img src="assets/Logo.svg" alt="" width="22" height="44" />
+      <svg class="rail__mark" viewBox="540 40 444 851" aria-hidden="true">
+        <path
+          d="M762,60 L719,144 L734,356 L672,592 L706,694 L623,536 L638,224 L577,384 L560,569 L586,691 L764,871 L942,685 L964,518 L886,224 L903,531 L817,695 L852,592 L789,357 L804,144 Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
     </a>
 
     <span class="rail__divider" aria-hidden="true"></span>
@@ -41,12 +50,19 @@
               }
             </button>
 
-            @if (isExpanded(entry.id)) {
-              <div class="rail__sub inset">
-                @for (child of entry.children; track child.key) {
+            <div
+              class="rail__sub-wrap"
+              [class.is-open]="isExpanded(entry.id)"
+              [attr.inert]="isExpanded(entry.id) ? null : ''"
+              [attr.aria-hidden]="!isExpanded(entry.id)"
+            >
+              <div class="rail__sub-clip">
+                <div class="rail__sub inset">
+                @for (child of entry.children; track child.key; let i = $index) {
                   @if (child.trackActive === false) {
                     <a
                       class="rail__sub-btn"
+                      [style.--i]="i"
                       [routerLink]="child.link"
                       [fragment]="child.fragment"
                       [attr.aria-label]="child.key | t"
@@ -58,6 +74,7 @@
                   } @else {
                     <a
                       class="rail__sub-btn"
+                      [style.--i]="i"
                       [class.is-active]="isLinkActive(child)"
                       [routerLink]="child.link"
                       routerLinkActive="is-active"
@@ -73,8 +90,9 @@
                     </a>
                   }
                 }
+                </div>
               </div>
-            }
+            </div>
           </div>
         }
       }
