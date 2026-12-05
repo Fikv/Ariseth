@@ -22,7 +22,6 @@ import {
   LucideDynamicIcon,
   LucideFileText,
   LucideList,
-  LucideLock,
   LucideSettings,
   LucideSquareCheckBig,
   LucideUser,
@@ -49,7 +48,6 @@ interface DialSegment extends DialItem {
 const ITEMS: readonly DialItem[] = [
   { labelKey: 'dial.planner', route: '/planner', icon: LucideCalendar },
   { labelKey: 'dial.tasks', route: '/tasks', icon: LucideSquareCheckBig },
-  { labelKey: 'dial.vault', route: '/vault', icon: LucideLock },
   { labelKey: 'dial.habits', route: '/habits', icon: LucideActivity },
   { labelKey: 'dial.settings', route: '/settings', icon: LucideSettings },
   { labelKey: 'dial.profile', route: '/settings', icon: LucideUser },

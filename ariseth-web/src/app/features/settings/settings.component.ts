@@ -153,18 +153,6 @@ export class SettingsComponent implements OnDestroy {
     { id: 'comfort', label: 'Comfort' },
     { id: 'roomy', label: 'Roomy' }
   ];
-  readonly bars = [38, 62, 46, 80, 54, 100, 70];
-  readonly compareTiles = computed(() =>
-    this.accent.presets.map(p => {
-      const pal = AccentService.paletteFor(p.hex);
-      return {
-        ...p,
-        style: `--accent:${pal.accent};--accent-ink:${pal.ink};--accent-soft:${pal.soft};--accent-strong:${pal.strong};--accent-tint:${pal.tint}`
-      };
-    })
-  );
-  readonly previewToggle = signal(true);
-  readonly previewTab = signal(0);
 
   readonly channel = signal<Channel>('push');
   readonly notify = signal<NotificationPrefs>(this.readNotify());
@@ -172,7 +160,7 @@ export class SettingsComponent implements OnDestroy {
     { id: 'tasks', title: 'Task reminders', hint: '15 minutes before a task is due', icon: LucideBell },
     { id: 'summary', title: 'Daily summary', hint: 'Every morning at 7:00 with your plan', icon: LucideMail },
     { id: 'habits', title: 'Habit nudges', hint: 'Gentle reminder if a streak is at risk', icon: LucideFlame },
-    { id: 'security', title: 'Security alerts', hint: 'New sign-ins and vault changes', icon: LucideShield },
+    { id: 'security', title: 'Security alerts', hint: 'New sign-ins and account changes', icon: LucideShield },
     { id: 'weekly', title: 'Weekly report', hint: 'Summary of your week every Sunday evening', icon: LucideTrendingUp }
   ];
 
