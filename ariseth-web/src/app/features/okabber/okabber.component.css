@@ -1,5 +1,15 @@
 :host {
   display: block;
+  /* event card (Penpot v2 planner) */
+  --event-top: #3a3a41;
+  --event-bottom: #26262b;
+  --event-line: #323238;
+}
+
+:host-context([data-theme='light']) {
+  --event-top: var(--raised-2);
+  --event-bottom: var(--raised);
+  --event-line: var(--line-2);
 }
 
 button,
@@ -8,7 +18,9 @@ select {
   font: inherit;
 }
 
-button {
+/* skip .btn: the emulated attribute would otherwise beat .btn--primary's accent-ink;
+   :where keeps specificity low so .event--accent etc. still win */
+button:where(:not(.btn)) {
   color: inherit;
 }
 
@@ -131,8 +143,7 @@ h2 {
   width: calc(var(--time-col) - 12px);
   transform: translateY(-50%);
   color: var(--muted);
-  font-size: 10.5px;
-  letter-spacing: 0.6px;
+  font-size: 11px;
   text-align: right;
 }
 
@@ -178,11 +189,11 @@ h2 {
   align-items: flex-start;
   gap: 4px;
   min-width: 0;
-  padding: 7px 9px;
+  padding: 8px 10px;
   overflow: hidden;
-  border: 1px solid var(--btn-secondary-line);
-  border-radius: 10px;
-  background: linear-gradient(180deg, var(--raised-2), var(--raised));
+  border: 1px solid var(--event-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--event-top), var(--event-bottom));
   box-shadow: var(--shadow-raised);
   color: var(--text);
   text-align: left;
@@ -205,8 +216,8 @@ h2 {
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -466,8 +477,10 @@ h2 {
   }
 }
 
-.event.event,.month__event.month__event,.allday__item.allday__item{border-left:3px solid var(--cat,var(--accent))}
-.event:not(.event--accent),.allday__item{background:color-mix(in srgb,var(--cat,var(--accent)) 13%,var(--raised))}
+/* Category colour only when the task has one; uncategorised events stay neutral (Penpot v2 planner). */
+.event.has-cat:not(.event--accent),.month__event.has-cat:not(.is-accent),.allday__item.has-cat{border-left:3px solid var(--cat)}
+.event.has-cat:not(.event--accent),.allday__item.has-cat{background:color-mix(in srgb,var(--cat) 13%,var(--raised))}
+.allday__item:not(.has-cat){background:var(--raised-2);box-shadow:inset 0 0 0 1px var(--btn-secondary-line)}
 .ncount{display:inline-flex;align-items:center;gap:2px;margin-left:6px;opacity:.8}
 .jump{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 22px 12px;padding:10px 14px;font-size:13px;color:var(--sub)}
 .allday{display:grid;grid-template-columns:var(--time-col) repeat(7,minmax(0,1fr));padding:6px 22px 6px 0;border-bottom:1px solid var(--line)}
