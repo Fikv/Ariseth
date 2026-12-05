@@ -6,7 +6,6 @@ import { AppShellComponent } from './shared/app-shell/app-shell.component';
 import { HomeComponent } from './features/home/home.component';
 import { OkabberComponent } from './features/okabber/okabber.component';
 import { TasksComponent } from './features/tasks/tasks.component';
-import { VaultComponent } from './features/vault/vault.component';
 import { HabitsComponent } from './features/habits/habits.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { ComingSoonComponent } from './features/coming-soon/coming-soon.component';
@@ -26,7 +25,6 @@ export const routes: Routes = [
       { path: 'home', component: HomeComponent, title: 'Home · Ariseth' },
       { path: 'planner', component: OkabberComponent, title: 'Planner · Ariseth' },
       { path: 'tasks', component: TasksComponent, title: 'Tasks · Ariseth' },
-      { path: 'vault', component: VaultComponent, title: 'Vault · Ariseth' },
       { path: 'habits', component: HabitsComponent, title: 'Habits · Ariseth' },
       { path: 'settings', component: SettingsComponent, title: 'Settings · Ariseth' },
       { path: 'notes', component: NotesComponent, canDeactivate: [notesCanDeactivate], title: 'Notes · Ariseth' },
