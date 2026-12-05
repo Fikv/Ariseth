@@ -164,11 +164,28 @@
 
 .rail__btn.is-active {
   color: var(--text);
+  /* metallic ring whose highlight flows around the button (--ring-angle: styles.css) */
+  /* same stops as --metal-border, just rotating */
+  border-width: 2.5px;
   background:
     var(--active-bg) padding-box,
-    var(--metal-border) border-box;
+    conic-gradient(
+      from var(--ring-angle),
+      var(--accent-tint) 0deg,
+      var(--accent) 90deg,
+      var(--accent-strong) 180deg,
+      var(--accent-tint) 270deg,
+      var(--accent) 315deg,
+      var(--accent-tint) 360deg
+    ) border-box;
   box-shadow: var(--shadow-raised);
-  animation: rail-select 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation:
+    rail-select 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    rail-ring 3.2s linear infinite;
+}
+
+@keyframes rail-ring {
+  to { --ring-angle: 360deg; }
 }
 
 /* Penpot "group-line": 2x10 accent connector, centered, from 4px inside the
