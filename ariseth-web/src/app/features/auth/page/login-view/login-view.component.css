@@ -35,8 +35,8 @@ input {
 }
 
 .brand__logo {
-  width: 24px;
-  height: 46px;
+  width: 28px;
+  height: 32px;
   color: var(--accent);
   flex: none;
 }

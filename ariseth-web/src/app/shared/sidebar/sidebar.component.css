@@ -81,7 +81,7 @@
   align-items: center;
   justify-content: center;
   width: 56px;
-  height: 54px;
+  height: 44px;
   flex: none;
   color: var(--accent);
   text-decoration: none;
@@ -95,9 +95,18 @@
 
 .rail__mark {
   display: block;
-  width: 24px;
-  height: 46px;
+  width: 20px;
+  height: 23px;
 }
+
+/* chevrons rise one after another on hover */
+.rail__mark path {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rail__logo:hover .rail__mark path:nth-child(3) { transform: translateY(-6px); }
+.rail__logo:hover .rail__mark path:nth-child(2) { transform: translateY(-4px); transition-delay: 40ms; }
+.rail__logo:hover .rail__mark path:nth-child(1) { transform: translateY(-2px); transition-delay: 80ms; }
 
 .rail__divider {
   display: block;
@@ -616,7 +625,7 @@
 
   .rail__mark {
     width: 18px;
-    height: 35px;
+    height: 20px;
   }
 
   .rail__divider {
