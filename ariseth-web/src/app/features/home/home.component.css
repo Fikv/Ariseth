@@ -6,7 +6,7 @@ p, dl, dd { margin: 0; }
   display: grid;
   grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.2fr) minmax(250px, 0.8fr);
   grid-template-areas:
-    'now focus schedule'
+    'now schedule schedule'
     'tasks tasks habit';
   gap: 24px;
 }
@@ -39,10 +39,12 @@ p, dl, dd { margin: 0; }
 .now__top { display: flex; justify-content: space-between; align-items: center; padding: 0 8px; }
 .now__date { font-family: var(--font-mono); font-size: 15px; letter-spacing: 0.5px; }
 .now__live { display: inline-flex; align-items: center; gap: 6px; color: #f5f5f7; }
-.now__clock { display: flex; align-items: flex-start; gap: 6px; padding: 0 8px; }
-.now__time { font-size: clamp(64px, 6.2vw, 84px); letter-spacing: 0; }
-.now__sec { font-size: 22px; font-weight: 200; margin-top: 4px; color: #d0d0d5; }
-.now__next { display: flex; justify-content: space-between; align-items: center; padding: 0 8px; font-family: var(--font-mono); font-size: 12px; }
+.now__clock { display: flex; align-items: baseline; gap: 8px; padding: 0 8px; }
+.now__time { font-size: clamp(64px, 6.2vw, 84px); letter-spacing: 0; white-space: nowrap; }
+.now__sec { font-size: 28px; font-weight: 200; letter-spacing: 0; color: #d0d0d5; white-space: nowrap; }
+/* Tomorrow has proportional digits: give every digit its own fixed-width cell so the clock never jitters */
+.now__digit { display: inline-block; width: 0.62em; text-align: center; font-variant-numeric: tabular-nums; }
+.now__colon { display: inline-block; width: 0.3em; text-align: center; }
 .timeline {
   display: flex; justify-content: space-between; gap: 12px;
   padding: 12px 18px 12px; border-radius: 16px;
@@ -61,34 +63,7 @@ p, dl, dd { margin: 0; }
 .now__count { font-size: 30px; font-weight: 200; }
 .now__icons { margin-left: auto; display: flex; gap: 14px; }
 
-.focus { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-.focus__head { display: flex; justify-content: space-between; align-items: center; }
-.focus__head small { font-size: 12px; font-weight: 400; margin-left: 6px; }
-.legend { display: flex; gap: 18px; }
-.legend span { display: inline-flex; align-items: center; gap: 8px; }
-.legend__swatch { width: 16px; height: 8px; border-radius: 4px; background: var(--accent); }
-.legend__swatch--grey { background: #8a8a90; }
-.chart { display: flex; gap: 12px; height: 140px; }
-.chart__axis { position: relative; width: 12px; margin-bottom: 20px; font-size: 9px; }
-.chart__axis span { position: absolute; transform: translateY(50%); }
-.chart__plot { position: relative; flex: 1; display: flex; justify-content: space-around; align-items: stretch; }
-.chart__grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); margin-bottom: 20px; }
-.chart__col { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
-.chart__col .mono-label { font-size: 9px; height: 14px; }
-.chart__bars { height: calc(100% - 20px); display: flex; align-items: flex-end; gap: 4px; width: 100%; justify-content: center; }
-.bar { width: 14px; border-radius: 3px 3px 1px 1px; min-height: 4px; }
-.bar--accent { background: linear-gradient(180deg, var(--accent) 0%, var(--accent-strong) 100%); }
-.bar--grey { background: linear-gradient(180deg, #a1a1a8 0%, #3a3a40 100%); }
-.focus__foot {
-  display: flex; justify-content: space-between; align-items: center;
-  margin: 0 -24px; padding: 16px 24px; border-top: 1px solid var(--line);
-}
-.focus__value { font-size: 38px; font-weight: 400; letter-spacing: -1px; }
-.focus__value small { font-size: 18px; color: var(--sub); margin-left: 2px; }
-.focus__delta { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
-
 .schedule { display: flex; flex-direction: column; gap: 14px; }
-.schedule .tabs { align-self: flex-start; }
 .schedule__list { display: flex; flex-direction: column; gap: 10px; }
 .schedule__item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; }
 .schedule__icon { width: 40px; height: 40px; border-radius: 50%; background: var(--raised); display: grid; place-items: center; flex: none; }
@@ -100,9 +75,6 @@ p, dl, dd { margin: 0; }
 .tasks { padding: 22px 24px 12px; display: flex; flex-direction: column; gap: 16px; }
 .tasks__head { display: flex; justify-content: space-between; align-items: center; }
 .tasks__view { display: flex; gap: 6px; }
-.tasks__tabs { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.tasks__tabs .tabs--plain .tab:first-child.tab--active { padding: 0 16px; }
-.tasks__sep { width: 1px; height: 14px; background: var(--line-2); margin: 0 8px; }
 .table { display: flex; flex-direction: column; }
 .table__row {
   display: grid; align-items: center; gap: 12px;
@@ -137,21 +109,23 @@ p, dl, dd { margin: 0; }
   .home-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      'now focus'
-      'schedule habit'
+      'now schedule'
+      'habit habit'
       'tasks tasks';
   }
 }
 @media (max-width: 719.98px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'now' 'focus' 'schedule' 'habit' 'tasks';
+    grid-template-areas: 'now' 'schedule' 'habit' 'tasks';
     gap: 16px;
   }
   .tasks { overflow-x: auto; }
   .table { min-width: 640px; }
 }
 .progress { display: block; }
+a.btn { text-decoration: none; }
+.table__empty { padding: 16px 0; border-top: 1px solid var(--line); }
 a.timeline__marker { color: inherit; text-decoration: none; }
 a.timeline__marker:hover .timeline__label { text-decoration: underline; }
 .timeline__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
