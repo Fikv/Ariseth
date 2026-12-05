@@ -1,3 +1,9 @@
+/* animatable angle for flowing metallic rings (sidebar active button) */
+@property --ring-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
 
 :root,
 :root[data-theme='dark'] {
@@ -40,11 +46,12 @@
   --active-bg: linear-gradient(180deg, #2a2a2f, #18181b);
   --avatar-bg: radial-gradient(circle at 30% 25%, #f2f2f4 0%, #b9b9bf 45%, #6b6b73 100%);
 
-  --accent: #ff5a1f;
+  /* default accent: white (AccentService overrides with the user's choice) */
+  --accent: #ffffff;
   --accent-ink: #000000;
-  --accent-soft: rgba(255, 90, 31, 0.14);
-  --accent-strong: #c4410f;
-  --accent-tint: #ff9a70;
+  --accent-soft: rgba(255, 255, 255, 0.14);
+  --accent-strong: #c4c4c4;
+  --accent-tint: #ffffff;
   --metal-border: linear-gradient(135deg,
       var(--accent-tint) 0%, var(--accent) 25%, var(--accent-strong) 50%,
       var(--accent-tint) 75%, var(--accent) 100%);
@@ -109,6 +116,13 @@
   --surface-shadow: rgba(20, 20, 30, 0.12);
   --sidebar-shadow: rgba(20, 20, 30, 0.12);
   --control-hover-bg: #f0f0f3;
+
+  /* default accent on light surfaces: ink (white would vanish) */
+  --accent: #141416;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(20, 20, 22, 0.08);
+  --accent-strong: #0f0f11;
+  --accent-tint: #6b6b6d;
 }
 
 *,
@@ -499,7 +513,7 @@ h1, h2, h3, h4, p {
 .toggle.is-on::after,
 .toggle:has(input:checked)::after {
   transform: translateX(20px);
-  background: #111113;
+  background: var(--accent-ink);
 }
 
 .progress {

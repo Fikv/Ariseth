@@ -26,7 +26,7 @@
           <button class="btn btn--ghost btn--sm" type="button" (click)="goToToday()">Today</button>
         </div>
 
-        <div class="tabs" role="tablist" aria-label="Calendar range">
+        <div class="tabs tabs--plain" role="tablist" aria-label="Calendar range">
           <button class="tab" type="button" role="tab" [class.tab--active]="view() === 'day'" [attr.aria-selected]="view() === 'day'" (click)="setView('day')">Day</button>
           <button class="tab" type="button" role="tab" [class.tab--active]="view() === 'week'" [attr.aria-selected]="view() === 'week'" (click)="setView('week')">Week</button>
           <button class="tab" type="button" role="tab" [class.tab--active]="view() === 'month'" [attr.aria-selected]="view() === 'month'" (click)="setView('month')">Month</button>
@@ -69,6 +69,7 @@
                         type="button"
                         [class.is-accent]="task.id === highlightedTaskId()"
                         [class.is-allday]="task.allDay"
+                        [class.has-cat]="!!colorOf(task)"
                         [style.--cat]="colorOf(task)"
                         (click)="editTask(task, $event)"
                       >
@@ -124,7 +125,7 @@
                 @for (day of gridDays(); track day.getTime()) {
                   <div class="allday__col">
                     @for (task of allDayForDate(day); track task.id) {
-                      <button class="allday__item" type="button" [style.--cat]="colorOf(task)" (click)="editTask(task, $event)">
+                      <button class="allday__item" type="button" [class.has-cat]="!!colorOf(task)" [style.--cat]="colorOf(task)" (click)="editTask(task, $event)">
                         <span>{{ task.title }}</span>
                         @if (task.noteCount > 0) { <small class="ncount"><svg lucidePaperclip size="10" strokeWidth="2"></svg>{{ task.noteCount }}</small> }
                       </button>
@@ -153,6 +154,7 @@
                         <button
                           class="event"
                           type="button"
+                          [class.has-cat]="!!colorOf(task)"
                           [style.--cat]="colorOf(task)"
                           [class.event--accent]="task.id === highlightedTaskId()"
                           [class.event--short]="task.durationMinutes < 45"
@@ -229,19 +231,6 @@
         </div>
       </section>
 
-      <section class="card card--pad side__card" aria-labelledby="daynotes-title">
-        <header class="side__head">
-          <h2 id="daynotes-title" class="title-md">{{ 'planner.dayNotes' | t }}</h2>
-          <span class="mono-label">{{ anchorLabel() }}</span>
-        </header>
-        <app-note-links [date]="anchorKey()" (countChange)="onDayNotesChange($event)" />
-      </section>
-
-      <section class="card card--pad side__card" aria-labelledby="catfilter-title">
-        <h2 id="catfilter-title" class="title-md">{{ 'cat.label' | t }}</h2>
-        <app-category-filter [value]="categoryFilter()" (valueChange)="categoryFilter.set($event)" />
-      </section>
-
       <section class="card upnext" aria-labelledby="upnext-title">
         <header class="upnext__head">
           <h2 id="upnext-title" class="title-md">Up next</h2>
@@ -278,6 +267,20 @@
           </button>
         </footer>
       </section>
+
+      <section class="card card--pad side__card" aria-labelledby="daynotes-title">
+        <header class="side__head">
+          <h2 id="daynotes-title" class="title-md">{{ 'planner.dayNotes' | t }}</h2>
+          <span class="mono-label">{{ anchorLabel() }}</span>
+        </header>
+        <app-note-links [date]="anchorKey()" (countChange)="onDayNotesChange($event)" />
+      </section>
+
+      <section class="card card--pad side__card" aria-labelledby="catfilter-title">
+        <h2 id="catfilter-title" class="title-md">{{ 'cat.label' | t }}</h2>
+        <app-category-filter [value]="categoryFilter()" (valueChange)="categoryFilter.set($event)" />
+      </section>
+
     </aside>
   </div>
 </div>
