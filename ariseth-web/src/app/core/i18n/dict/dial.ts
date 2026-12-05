@@ -4,7 +4,6 @@ export const dialDict: DictPair = {
   en: {
     'dial.planner': 'Planner',
     'dial.tasks': 'Tasks',
-    'dial.vault': 'Vault',
     'dial.habits': 'Habits',
     'dial.settings': 'Settings',
     'dial.profile': 'Profile',
@@ -17,7 +16,6 @@ export const dialDict: DictPair = {
   pl: {
     'dial.planner': 'Planer',
     'dial.tasks': 'Zadania',
-    'dial.vault': 'Sejf',
     'dial.habits': 'Nawyki',
     'dial.settings': 'Ustawienia',
     'dial.profile': 'Profil',
