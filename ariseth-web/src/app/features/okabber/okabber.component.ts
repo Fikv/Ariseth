@@ -622,6 +622,22 @@ export class OkabberComponent {
     return this.formatTime(Math.floor(total / 60), total % 60);
   }
 
+  /** Compact duration for the timebox tag, e.g. "45M", "1H", "1H 30M". */
+  spanLabel(minutes: number): string {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return h === 0 ? `${m}M` : m === 0 ? `${h}H` : `${h}H ${m}M`;
+  }
+
+  /** Where a timebox sits relative to now, for the given grid day (recurring tasks render on many days). */
+  taskPhase(task: PlannerTask, day: Date): 'past' | 'live' | '' {
+    const [hour, minute] = task.startTime.split(':').map(Number);
+    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute).getTime();
+    const end = start + task.durationMinutes * 60_000;
+    const now = this.now().getTime();
+    return end <= now ? 'past' : start <= now ? 'live' : '';
+  }
+
   durationLabel(minutes: number): string {
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
