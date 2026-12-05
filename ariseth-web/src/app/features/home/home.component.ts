@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  NgZone,
   afterNextRender,
   computed,
   inject,
@@ -78,6 +79,7 @@ export class HomeComponent {
   private readonly api = inject(TaskService);
   private readonly shell = inject(ShellStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
 
   readonly now = signal(new Date());
   readonly hours = computed(() => String(this.now().getHours()).padStart(2, '0'));
@@ -99,24 +101,63 @@ export class HomeComponent {
 
   readonly allTasks = signal<TaskDto[]>([]);
   /** "Now" card: today's next 2 open tasks (timed first, by start; then all-day). */
-  readonly todayNext = computed(() => {
+  /** Day ruler under the clock: a rolling 6h window (1h back, 5h ahead) with today's timed tasks as spans. */
+  readonly ruler = computed(() => {
     const now = this.now();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const items = this.allTasks()
-      .filter(t => t.dueDate === today && t.status !== 'done')
+    const HOUR = 3_600_000;
+    const SPAN = 6;
+    const start = new Date(now);
+    start.setMinutes(0, 0, 0);
+    start.setHours(start.getHours() - 1);
+    const from = start.getTime();
+    const len = SPAN * HOUR;
+    const pos = (t: number) => Math.min(100, Math.max(0, ((t - from) / len) * 100));
+    const today = this.isoDate(now);
+    const hh = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+    const todays = this.allTasks().filter(t => t.dueDate === today && t.status !== 'done');
+    const timed = todays
       .map(t => {
-        const start = t.startsAt ? new Date(t.startsAt) : null;
-        const end = t.endsAt ? new Date(t.endsAt) : null;
-        const timed = !!start && !isNaN(start.getTime());
-        return { id: t.id, title: t.title, start: timed ? start : null, end: end && !isNaN(end.getTime()) ? end : null };
+        const s = t.startsAt ? new Date(t.startsAt) : null;
+        if (!s || isNaN(s.getTime())) return null;
+        const e = t.endsAt ? new Date(t.endsAt) : null;
+        const end = e && !isNaN(e.getTime()) && e > s ? e : new Date(s.getTime() + 30 * 60_000);
+        return { id: t.id, title: t.title, s, end };
       })
-      .filter(t => !t.start || (t.end ?? t.start) > now)
-      .sort((a, b) => (a.start?.getTime() ?? Infinity) - (b.start?.getTime() ?? Infinity));
-    return items.slice(0, 2).map(t => ({
-      id: t.id,
-      title: t.title,
-      time: t.start ? `${String(t.start.getHours()).padStart(2, '0')}:${String(t.start.getMinutes()).padStart(2, '0')}` : null
-    }));
+      .filter((t): t is NonNullable<typeof t> => !!t && t.end.getTime() > from && t.s.getTime() < from + len)
+      .sort((x, y) => x.s.getTime() - y.s.getTime());
+
+    // Greedy two-lane packing; anything that fits in neither lane is dropped from the ruler.
+    const laneEnd = [-Infinity, -Infinity];
+    const spans = [];
+    for (const t of timed) {
+      const lane = laneEnd.findIndex(e => e <= t.s.getTime());
+      if (lane < 0) continue;
+      laneEnd[lane] = t.end.getTime();
+      const left = pos(t.s.getTime());
+      spans.push({
+        id: t.id,
+        title: t.title,
+        time: hh(t.s),
+        lane,
+        left,
+        width: Math.max(pos(t.end.getTime()) - left, 2),
+        past: t.end <= now,
+        live: t.s <= now && t.end > now
+      });
+    }
+
+    const hours = Array.from({ length: SPAN + 1 }, (_, i) => {
+      const d = new Date(from + i * HOUR);
+      return { label: String(d.getHours()).padStart(2, '0'), left: (i / SPAN) * 100 };
+    });
+
+    return {
+      spans,
+      hours,
+      nowPct: pos(now.getTime()),
+      allDay: todays.length - todays.filter(t => t.startsAt && !isNaN(new Date(t.startsAt).getTime())).length
+    };
   });
 
   readonly openCount = computed(() => this.allTasks().filter(t => t.status !== 'done').length);
@@ -133,15 +174,32 @@ export class HomeComponent {
     });
   }
 
+  /**
+   * afterNextRender runs outside the Angular zone (v17), so ticks must re-enter it or the
+   * OnPush view only refreshes when something else triggers change detection.
+   * Each tick re-aligns to the next wall-clock second, so seconds never skip or repeat.
+   */
   private startLiveClock(): void {
-    const tick = () => this.now.set(new Date());
-    tick();
-    const align = window.setTimeout(() => {
-      tick();
-      const timer = window.setInterval(tick, 1000);
-      this.destroyRef.onDestroy(() => clearInterval(timer));
-    }, 1000 - (Date.now() % 1000));
-    this.destroyRef.onDestroy(() => clearTimeout(align));
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        this.zone.run(() => this.now.set(new Date()));
+        schedule();
+      }, 1000 - (Date.now() % 1000) + 5);
+    };
+    const resync = () => {
+      if (document.visibilityState !== 'visible') return;
+      clearTimeout(timer);
+      this.zone.run(() => this.now.set(new Date()));
+      schedule();
+    };
+    this.zone.run(() => this.now.set(new Date()));
+    schedule();
+    document.addEventListener('visibilitychange', resync);
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resync);
+    });
   }
 
   reload(): void {

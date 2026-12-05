@@ -24,19 +24,36 @@
           }
         </span>
       </div>
-      <div class="timeline">
-        @for (item of todayNext(); track item.id; let first = $first) {
-          <a class="timeline__marker" [class.timeline__marker--end]="!first" routerLink="/tasks" [queryParams]="{ task: item.id }">
-            <span class="timeline__time">{{ item.time ?? ('home.allDay' | t) }}</span>
-            <span class="timeline__ticks" [class.timeline__ticks--solid]="first"></span>
-            <span class="timeline__label">{{ item.title }}</span>
-          </a>
-        } @empty {
-          <div class="timeline__marker">
-            <span class="timeline__time">—</span>
-            <span class="timeline__ticks"></span>
-            <span class="timeline__label">{{ 'home.noTasksToday' | t }}</span>
-          </div>
+      <div class="ruler" [style.--now.%]="ruler().nowPct">
+        <div class="ruler__lanes">
+          @for (s of ruler().spans; track s.id) {
+            <a
+              class="ruler__span"
+              [class.is-past]="s.past"
+              [class.is-live]="s.live"
+              [class.ruler__span--b]="s.lane === 1"
+              [style.left.%]="s.left"
+              [style.width.%]="s.width"
+              [title]="s.time + ' · ' + s.title"
+              routerLink="/tasks"
+              [queryParams]="{ task: s.id }"
+            >
+              <span class="ruler__time">{{ s.time }}</span>
+              <span class="ruler__title">{{ s.title }}</span>
+            </a>
+          } @empty {
+            <span class="ruler__empty">{{ 'home.noTasksToday' | t }}</span>
+          }
+        </div>
+        <div class="ruler__scale" aria-hidden="true"></div>
+        <div class="ruler__hours" aria-hidden="true">
+          @for (h of ruler().hours; track h.left; let last = $last) {
+            <span [style.left.%]="h.left" [class.is-last]="last">{{ h.label }}</span>
+          }
+        </div>
+        <i class="ruler__needle" aria-hidden="true"></i>
+        @if (ruler().allDay) {
+          <span class="ruler__allday">+{{ ruler().allDay }} · {{ 'home.allDay' | t }}</span>
         }
       </div>
       <div class="now__bottom">

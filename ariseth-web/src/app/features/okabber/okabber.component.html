@@ -158,6 +158,8 @@
                           [style.--cat]="colorOf(task)"
                           [class.event--accent]="task.id === highlightedTaskId()"
                           [class.event--short]="task.durationMinutes < 45"
+                          [class.is-past]="taskPhase(task, day) === 'past'"
+                          [class.is-live]="taskPhase(task, day) === 'live'"
                           [style.top.px]="taskTop(task) + 2"
                           [style.height.px]="taskHeight(task)"
                           [attr.aria-label]="task.title + ', ' + task.startTime + '–' + taskEndTime(task)"
@@ -170,9 +172,12 @@
                             }
                           </strong>
                           <span class="event__time mono">
-                            {{ task.startTime }}{{ task.durationMinutes >= 60 ? '–' + taskEndTime(task) : '' }}
+                            {{ task.startTime }}{{ task.durationMinutes >= 45 ? ' → ' + taskEndTime(task) : '' }}
                             @if (task.noteCount > 0) { <small class="ncount"><svg lucidePaperclip size="10" strokeWidth="2"></svg>{{ task.noteCount }}</small> }
                           </span>
+                          @if (task.durationMinutes >= 45) {
+                            <span class="event__span mono" aria-hidden="true">{{ spanLabel(task.durationMinutes) }}</span>
+                          }
                         </button>
                       }
 
