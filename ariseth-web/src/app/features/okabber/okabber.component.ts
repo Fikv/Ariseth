@@ -660,10 +660,11 @@ export class OkabberComponent {
     const element = this.gridScroll()?.nativeElement;
     if (!element) return;
     const firstHour = Math.min(
-      7,
+      8,
       ...this.gridDays().flatMap(day => this.timedForDate(day)).map(task => Number(task.startTime.slice(0, 2)))
     );
-    element.scrollTop = Math.max(0, firstHour - this.timelineStartHour) * this.rowHeight;
+    // keep the first hour label fully visible (it is centred on its line)
+    element.scrollTop = Math.max(0, (firstHour - this.timelineStartHour) * this.rowHeight - 12);
   }
 
   private buildMonthGrid(anchor: Date): CalendarDay[] {

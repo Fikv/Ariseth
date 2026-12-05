@@ -1,5 +1,6 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { AppTheme, ThemeService } from './theme.service';
 
 export interface AccentPreset {
   id: string;
@@ -8,6 +9,7 @@ export interface AccentPreset {
 }
 
 export const ACCENT_PRESETS: readonly AccentPreset[] = [
+  { id: 'white', name: 'White', hex: '#FFFFFF' },
   { id: 'orange', name: 'Orange', hex: '#FF5A1F' },
   { id: 'cobalt', name: 'Cobalt', hex: '#3D7BFF' },
   { id: 'lime', name: 'Lime', hex: '#B8F03A' },
@@ -36,13 +38,17 @@ export class AccentService {
 
   private readonly document = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly theme = inject(ThemeService);
   private readonly accentState = signal<string>(DEFAULT_ACCENT);
 
   readonly presets = ACCENT_PRESETS;
   readonly accent = this.accentState.asReadonly();
   readonly preset = computed(() => ACCENT_PRESETS.find(p => p.hex === this.accentState()) ?? null);
   readonly isCustom = computed(() => this.preset() === null);
-  readonly palette = computed(() => AccentService.paletteFor(this.accentState()));
+  /** Palette actually applied: the chosen accent adjusted for contrast with the current theme. */
+  readonly palette = computed(() =>
+    AccentService.paletteFor(AccentService.forTheme(this.accentState(), this.theme.theme()))
+  );
 
   constructor() {
     if (!this.isBrowser) {
@@ -55,6 +61,28 @@ export class AccentService {
       saved = null;
     }
     this.setAccent(saved && HEX_RE.test(saved) ? saved : DEFAULT_ACCENT, false);
+    // re-apply when the theme flips (white accent becomes ink on light surfaces)
+    effect(() => this.apply(this.palette()));
+  }
+
+  /**
+   * Keeps the accent readable on the theme's surfaces.
+   * Light theme: near-white accents turn into the text ink, other light ones get darkened.
+   * Dark theme: near-black accents turn into the light text colour.
+   * Keep in sync with the bootstrap script in index.html.
+   */
+  static forTheme(hex: string, theme: AppTheme): string {
+    const rgb = AccentService.rgb(hex);
+    const lum = AccentService.luminance(...rgb);
+    if (theme === 'light') {
+      if (lum > 0.8) return '#141416';
+      let c = rgb;
+      for (let i = 0; i < 8 && 1.05 / (AccentService.luminance(...c) + 0.05) < 2.4; i++) {
+        c = c.map(v => Math.round(v * 0.88)) as [number, number, number];
+      }
+      return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+    return lum < 0.02 ? '#F5F5F7' : hex;
   }
 
   setAccent(hex: string, persist = true): void {
@@ -67,7 +95,9 @@ export class AccentService {
     if (!this.isBrowser) {
       return;
     }
-    this.apply(AccentService.paletteFor(value));
+    this.apply(AccentService.paletteFor(AccentService.forTheme(value, this.theme.theme())));
+    // the rail is always dark, so it gets the dark-theme variant too
+    this.apply(AccentService.paletteFor(AccentService.forTheme(value, 'dark')), '--accent-d');
     if (persist) {
       try {
         window.localStorage.setItem(AccentService.STORAGE_KEY, value);
@@ -91,13 +121,13 @@ export class AccentService {
     };
   }
 
-  private apply(p: AccentPalette): void {
+  private apply(p: AccentPalette, prefix = '--accent'): void {
     const style = this.document.documentElement.style;
-    style.setProperty('--accent', p.accent);
-    style.setProperty('--accent-ink', p.ink);
-    style.setProperty('--accent-soft', p.soft);
-    style.setProperty('--accent-strong', p.strong);
-    style.setProperty('--accent-tint', p.tint);
+    style.setProperty(prefix, p.accent);
+    style.setProperty(`${prefix}-ink`, p.ink);
+    style.setProperty(`${prefix}-soft`, p.soft);
+    style.setProperty(`${prefix}-strong`, p.strong);
+    style.setProperty(`${prefix}-tint`, p.tint);
   }
 
   private static rgb(hex: string): [number, number, number] {

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Ariseth mark "Wznoszenie" on the app-icon tile -->
+  <rect width="64" height="64" rx="14" fill="#0a0a0c" />
+  <g transform="translate(32 33) scale(0.46) translate(-50 -52)"
+     fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 90 L50 62 L82 90" stroke-opacity="0.35" />
+    <path d="M18 66 L50 38 L82 66" stroke-opacity="0.65" />
+    <path d="M18 42 L50 14 L82 42" />
+  </g>
+</svg>

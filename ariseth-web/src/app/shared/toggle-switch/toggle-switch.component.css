@@ -70,7 +70,7 @@
 }
 
 .toggle-switch input:checked + .toggle-track .toggle-thumb {
-  background: #111113;
+  background: var(--accent-ink);
   transform: translateX(20px);
 }
 
