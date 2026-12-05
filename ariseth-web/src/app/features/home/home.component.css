@@ -45,20 +45,6 @@ p, dl, dd { margin: 0; }
 /* Tomorrow has proportional digits: give every digit its own fixed-width cell so the clock never jitters */
 .now__digit { display: inline-block; width: 0.62em; text-align: center; font-variant-numeric: tabular-nums; }
 .now__colon { display: inline-block; width: 0.3em; text-align: center; }
-.timeline {
-  display: flex; justify-content: space-between; gap: 12px;
-  padding: 12px 18px 12px; border-radius: 16px;
-  background: var(--accent); color: var(--accent-ink);
-}
-.timeline__marker { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.timeline__time, .timeline__label { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 1px; }
-.timeline__label { text-transform: uppercase; font-size: 9.5px; }
-.timeline__ticks {
-  height: 8px; margin-top: 4px;
-  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 4px);
-  border-left: 2px solid currentColor;
-}
-.timeline__ticks--solid { border-bottom: 2px solid currentColor; background: none; height: 6px; }
 .now__bottom { display: flex; align-items: center; gap: 10px; padding: 4px 8px 0; }
 .now__count { font-size: 30px; font-weight: 200; }
 .now__icons { margin-left: auto; display: flex; gap: 14px; }
@@ -126,6 +112,72 @@ p, dl, dd { margin: 0; }
 .progress { display: block; }
 a.btn { text-decoration: none; }
 .table__empty { padding: 16px 0; border-top: 1px solid var(--line); }
-a.timeline__marker { color: inherit; text-decoration: none; }
-a.timeline__marker:hover .timeline__label { text-decoration: underline; }
-.timeline__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Day ruler: rolling 6h instrument tape under the clock */
+.ruler {
+  position: relative;
+  margin: 2px 8px 0;
+  padding-top: 4px;
+  font-family: var(--font-mono);
+  --hatch: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 5px);
+}
+/* elapsed part of the window */
+.ruler::before {
+  content: ""; position: absolute; left: 0; top: 0; height: 72px;
+  width: var(--now); background: var(--hatch); pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
+}
+.ruler__lanes { position: relative; height: 56px; }
+.ruler__empty {
+  position: absolute; left: 0; bottom: 8px;
+  font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted);
+}
+.ruler__span {
+  position: absolute; bottom: 4px; height: 22px;
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 0 6px; box-sizing: border-box;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: #141417;
+  color: var(--text); text-decoration: none; overflow: hidden;
+  transition: background 0.15s;
+}
+.ruler__span--b { bottom: 30px; }
+.ruler__span:hover { border-color: var(--sub); }
+.ruler__span.is-past { opacity: 0.45; background: #0c0c0e var(--hatch); }
+.ruler__span.is-live {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+}
+.ruler__time { font-size: 9.5px; font-weight: 600; letter-spacing: 0.5px; flex: none; opacity: 0.7; }
+.ruler__title {
+  font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* quarter-hour minor ticks + hour major ticks */
+.ruler__scale {
+  height: 12px;
+  border-top: 1px solid var(--line-2);
+  background:
+    linear-gradient(90deg, var(--sub) 0 1px, transparent 1px) 0 0 / calc(100% / 6) 12px repeat-x,
+    linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px) 0 0 / calc(100% / 24) 6px repeat-x;
+  box-shadow: inset -1px 0 0 var(--sub);
+}
+.ruler__hours { position: relative; height: 14px; margin-top: 4px; }
+.ruler__hours span {
+  position: absolute; top: 0; transform: translateX(-50%);
+  font-size: 9.5px; letter-spacing: 1px; color: var(--muted);
+}
+.ruler__hours span:first-child { transform: none; }
+.ruler__hours span.is-last { transform: translateX(-100%); }
+.ruler__needle {
+  position: absolute; top: 52px; height: 20px; left: var(--now);
+  width: 1px; background: var(--accent); pointer-events: none;
+}
+.ruler__needle::before {
+  content: ""; position: absolute; top: -3px; left: -3px;
+  width: 7px; height: 7px; background: var(--accent); transform: rotate(45deg);
+}
+.ruler__allday {
+  display: block; text-align: right; margin-top: 2px;
+  font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--sub);
+}
