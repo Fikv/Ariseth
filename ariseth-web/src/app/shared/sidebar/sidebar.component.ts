@@ -19,7 +19,6 @@ import {
   LucideFile,
   type LucideIconInput,
   LucideLayoutGrid,
-  LucideLock,
   LucideLogOut,
   LucideMoon,
   LucidePaintbrush,
@@ -110,7 +109,6 @@ export class SidebarComponent {
         { kind: 'link', key: 'nav.journal', icon: LucideBook, link: '/journal' }
       ]
     },
-    { kind: 'link', key: 'nav.vault', icon: LucideLock, link: '/vault' },
     {
       kind: 'group',
       id: 'settings',

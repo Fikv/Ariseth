@@ -13,26 +13,47 @@
         <span class="mono-label now__live"><i class="dot"></i>{{ 'common.live' | t }}</span>
       </div>
       <div class="now__clock">
-        <span class="clock now__time">{{ hours() }}:{{ minutes() }}</span>
-        <span class="clock now__sec">{{ seconds() }}</span>
+        <span class="clock now__time" [attr.aria-label]="hours() + ':' + minutes()">
+          @for (c of timeChars(); track $index) {
+            <span [class.now__colon]="c === ':'" [class.now__digit]="c !== ':'" aria-hidden="true">{{ c }}</span>
+          }
+        </span>
+        <span class="clock now__sec" [attr.aria-label]="seconds()">
+          @for (c of secondChars(); track $index) {
+            <span class="now__digit" aria-hidden="true">{{ c }}</span>
+          }
+        </span>
       </div>
-      <div class="now__next">
-        <span>{{ 'home.nextFocus' | t }}</span>
-        <span class="pill pill--accent">{{ nextIn() ?? '—' }}</span>
-      </div>
-      <div class="timeline">
-        @for (item of todayNext(); track item.id; let first = $first) {
-          <a class="timeline__marker" [class.timeline__marker--end]="!first" routerLink="/tasks" [queryParams]="{ task: item.id }">
-            <span class="timeline__time">{{ item.time ?? ('home.allDay' | t) }}</span>
-            <span class="timeline__ticks" [class.timeline__ticks--solid]="first"></span>
-            <span class="timeline__label">{{ item.title }}</span>
-          </a>
-        } @empty {
-          <div class="timeline__marker">
-            <span class="timeline__time">—</span>
-            <span class="timeline__ticks"></span>
-            <span class="timeline__label">{{ 'home.noTasksToday' | t }}</span>
-          </div>
+      <div class="ruler" [style.--now.%]="ruler().nowPct">
+        <div class="ruler__lanes">
+          @for (s of ruler().spans; track s.id) {
+            <a
+              class="ruler__span"
+              [class.is-past]="s.past"
+              [class.is-live]="s.live"
+              [class.ruler__span--b]="s.lane === 1"
+              [style.left.%]="s.left"
+              [style.width.%]="s.width"
+              [title]="s.time + ' · ' + s.title"
+              routerLink="/tasks"
+              [queryParams]="{ task: s.id }"
+            >
+              <span class="ruler__time">{{ s.time }}</span>
+              <span class="ruler__title">{{ s.title }}</span>
+            </a>
+          } @empty {
+            <span class="ruler__empty">{{ 'home.noTasksToday' | t }}</span>
+          }
+        </div>
+        <div class="ruler__scale" aria-hidden="true"></div>
+        <div class="ruler__hours" aria-hidden="true">
+          @for (h of ruler().hours; track h.left; let last = $last) {
+            <span [style.left.%]="h.left" [class.is-last]="last">{{ h.label }}</span>
+          }
+        </div>
+        <i class="ruler__needle" aria-hidden="true"></i>
+        @if (ruler().allDay) {
+          <span class="ruler__allday">+{{ ruler().allDay }} · {{ 'home.allDay' | t }}</span>
         }
       </div>
       <div class="now__bottom">
@@ -45,62 +66,17 @@
       </div>
     </section>
 
-    <section class="card focus">
-      <div class="focus__head">
-        <h2 class="title-md">{{ 'home.focusTitle' | t }} <small class="text-muted">{{ 'home.focusWeek' | t }}</small></h2>
-        <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'common.more' | t">
-          <svg lucideEllipsis size="18" strokeWidth="1.8"></svg>
-        </button>
-      </div>
-      <div class="legend mono-label">
-        <span><i class="legend__swatch"></i>{{ 'home.planned' | t }}</span>
-        <span><i class="legend__swatch legend__swatch--grey"></i>{{ 'home.done' | t }}</span>
-      </div>
-      <div class="chart">
-        <div class="chart__axis mono-label">
-          @for (t of focusTicks(); track t) {
-            <span [style.bottom.%]="pct(t)">{{ t }}</span>
-          }
-        </div>
-        <div class="chart__plot">
-          @for (t of focusTicks(); track t) {
-            <i class="chart__grid" [style.bottom.%]="pct(t)"></i>
-          }
-          @for (d of focus(); track d.dayKey) {
-            <div class="chart__col">
-              <div class="chart__bars">
-                <span class="bar bar--accent" [style.height.%]="pct(d.planned)"></span>
-                <span class="bar bar--grey" [style.height.%]="pct(d.done)"></span>
-              </div>
-              <span class="mono-label">{{ d.dayKey | t }}</span>
-            </div>
-          }
-        </div>
-      </div>
-      <div class="focus__foot">
-        <span class="focus__value">{{ doneCount() }}<small>/{{ allTasks().length }}</small></span>
-        <span class="focus__delta">
-          <span class="text-sub">{{ 'home.vsLastWeek' | t }}</span>
-        </span>
-      </div>
-    </section>
-
     <section class="schedule">
       <h2 class="title-lg">{{ 'home.scheduleTitle' | t }}</h2>
-      <div class="tabs tabs--plain">
-        @for (t of scheduleTabs; track t.id) {
-          <button type="button" class="tab" [class.tab--active]="scheduleTab() === t.id" (click)="scheduleTab.set(t.id)">{{ t.key | t }}</button>
-        }
-      </div>
       <div class="schedule__list">
-        @for (s of schedule(); track s.title + s.time) {
+        @for (s of schedule(); track s.id) {
           <div class="inset schedule__item">
             <span class="schedule__icon"><svg [lucideIcon]="s.icon" size="18" strokeWidth="1.8"></svg></span>
             <span class="schedule__text">
               <strong>{{ s.title }}</strong>
-              <span class="mono schedule__time">{{ s.time }}</span>
+              <span class="mono schedule__time">{{ s.time ?? ('home.allDay' | t) }}</span>
             </span>
-            <button type="button" class="btn btn--secondary btn--sm mono-btn">{{ 'common.open' | t }}</button>
+            <a class="btn btn--secondary btn--sm mono-btn" routerLink="/planner">{{ 'common.open' | t }}</a>
           </div>
         } @empty {
           <p class="text-muted">{{ 'home.schedule.empty' | t }}</p>
@@ -114,22 +90,6 @@
         <div class="tasks__view">
           <button type="button" class="btn btn--secondary btn--icon btn--sm" [attr.aria-label]="'home.viewList' | t"><svg lucideList size="16" strokeWidth="1.8"></svg></button>
           <button type="button" class="btn btn--secondary btn--icon btn--sm" [attr.aria-label]="'home.viewGrid' | t"><svg lucideLayoutGrid size="16" strokeWidth="1.8"></svg></button>
-        </div>
-      </div>
-      <div class="tasks__tabs">
-        <div class="tabs tabs--plain">
-          @for (t of taskTabs; track t.id) {
-            <button type="button" class="tab" [class.tab--active]="taskTab() === t.id && !taskFilter()" (click)="taskTab.set(t.id); taskFilter.set(null)">{{ t.key | t }}</button>
-          }
-          <span class="tasks__sep"></span>
-          @for (f of taskFilters; track f.id) {
-            <button type="button" class="tab" [class.tab--active]="taskFilter() === f.id" (click)="taskFilter.set(f.id)">{{ f.key | t }}</button>
-          }
-        </div>
-        <div class="tabs tasks__range">
-          @for (r of ranges; track r) {
-            <button type="button" class="tab" [class.tab--active]="range() === r" (click)="range.set(r)">{{ r }}</button>
-          }
         </div>
       </div>
       <div class="table">
@@ -147,8 +107,10 @@
             <svg class="spark" viewBox="0 0 92 28" width="92" height="28" aria-hidden="true">
               <path [attr.d]="spark(t.trend)" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
             </svg>
-            <span class="table__action"><button type="button" class="btn btn--secondary btn--sm">{{ 'common.open' | t }}</button></span>
+            <span class="table__action"><a class="btn btn--secondary btn--sm" routerLink="/tasks" [queryParams]="{ task: t.id }">{{ 'common.open' | t }}</a></span>
           </div>
+        } @empty {
+          <p class="text-muted table__empty">{{ 'home.tasks.empty' | t }}</p>
         }
       </div>
     </section>

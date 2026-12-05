@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  NgZone,
   afterNextRender,
   computed,
   inject,
@@ -15,12 +16,10 @@ import {
   LucideBell,
   LucideCalendar,
   LucideCode,
-  LucideEllipsis,
   LucideFlame,
   LucideLayoutGrid,
   LucideList,
   LucidePlus,
-  LucideLock,
   LucidePaintbrush,
   LucideMail,
   LucideSquareCheck,
@@ -35,8 +34,9 @@ import { ShellStateService } from '../../shared/app-shell/shell-state.service';
 import { TaskDto, TaskService } from '../tasks/task.service';
 
 interface ScheduleItem {
+  id: number;
   title: string;
-  time: string;
+  time: string | null;
   category: string;
   icon: LucideIconInput;
 }
@@ -52,22 +52,6 @@ interface TaskRow {
   muted?: boolean;
 }
 
-interface FocusDay {
-  dayKey: string;
-  planned: number;
-  done: number;
-}
-
-const DAY_KEYS = [
-  'common.day.sun',
-  'common.day.mon',
-  'common.day.tue',
-  'common.day.wed',
-  'common.day.thu',
-  'common.day.fri',
-  'common.day.sat'
-];
-
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -76,7 +60,6 @@ const DAY_KEYS = [
     LucidePlus,
     LucideBell,
     LucideCalendar,
-    LucideEllipsis,
     LucideList,
     LucideLayoutGrid,
     LucideArrowUp,
@@ -96,11 +79,14 @@ export class HomeComponent {
   private readonly api = inject(TaskService);
   private readonly shell = inject(ShellStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
 
   readonly now = signal(new Date());
   readonly hours = computed(() => String(this.now().getHours()).padStart(2, '0'));
   readonly minutes = computed(() => String(this.now().getMinutes()).padStart(2, '0'));
   readonly seconds = computed(() => String(this.now().getSeconds()).padStart(2, '0'));
+  readonly timeChars = computed(() => `${this.hours()}:${this.minutes()}`.split(''));
+  readonly secondChars = computed(() => this.seconds().split(''));
   readonly dateLabel = computed(() => {
     this.i18n.lang();
     return new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'long', day: 'numeric' }).format(this.now());
@@ -115,37 +101,63 @@ export class HomeComponent {
 
   readonly allTasks = signal<TaskDto[]>([]);
   /** "Now" card: today's next 2 open tasks (timed first, by start; then all-day). */
-  readonly todayNext = computed(() => {
+  /** Day ruler under the clock: a rolling 6h window (1h back, 5h ahead) with today's timed tasks as spans. */
+  readonly ruler = computed(() => {
     const now = this.now();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const items = this.allTasks()
-      .filter(t => t.dueDate === today && t.status !== 'done')
-      .map(t => {
-        const start = t.startsAt ? new Date(t.startsAt) : null;
-        const end = t.endsAt ? new Date(t.endsAt) : null;
-        const timed = !!start && !isNaN(start.getTime());
-        return { id: t.id, title: t.title, start: timed ? start : null, end: end && !isNaN(end.getTime()) ? end : null };
-      })
-      .filter(t => !t.start || (t.end ?? t.start) > now)
-      .sort((a, b) => (a.start?.getTime() ?? Infinity) - (b.start?.getTime() ?? Infinity));
-    return items.slice(0, 2).map(t => ({
-      id: t.id,
-      title: t.title,
-      time: t.start ? `${String(t.start.getHours()).padStart(2, '0')}:${String(t.start.getMinutes()).padStart(2, '0')}` : null
-    }));
-  });
+    const HOUR = 3_600_000;
+    const SPAN = 6;
+    const start = new Date(now);
+    start.setMinutes(0, 0, 0);
+    start.setHours(start.getHours() - 1);
+    const from = start.getTime();
+    const len = SPAN * HOUR;
+    const pos = (t: number) => Math.min(100, Math.max(0, ((t - from) / len) * 100));
+    const today = this.isoDate(now);
+    const hh = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-  /** Time until the next timed task today, e.g. "1H 30M"; null when nothing is scheduled. */
-  readonly nextIn = computed(() => {
-    const now = this.now();
-    const next = this.allTasks()
-      .map(t => (t.startsAt && t.status !== 'done' ? new Date(t.startsAt) : null))
-      .filter((d): d is Date => !!d && !isNaN(d.getTime()) && d > now && d.toDateString() === now.toDateString())
-      .sort((a, b) => a.getTime() - b.getTime())[0];
-    if (!next) return null;
-    const minutes = Math.round((next.getTime() - now.getTime()) / 60_000);
-    const h = Math.floor(minutes / 60);
-    return h > 0 ? `${h}H ${minutes % 60}M` : `${minutes}M`;
+    const todays = this.allTasks().filter(t => t.dueDate === today && t.status !== 'done');
+    const timed = todays
+      .map(t => {
+        const s = t.startsAt ? new Date(t.startsAt) : null;
+        if (!s || isNaN(s.getTime())) return null;
+        const e = t.endsAt ? new Date(t.endsAt) : null;
+        const end = e && !isNaN(e.getTime()) && e > s ? e : new Date(s.getTime() + 30 * 60_000);
+        return { id: t.id, title: t.title, s, end };
+      })
+      .filter((t): t is NonNullable<typeof t> => !!t && t.end.getTime() > from && t.s.getTime() < from + len)
+      .sort((x, y) => x.s.getTime() - y.s.getTime());
+
+    // Greedy two-lane packing; anything that fits in neither lane is dropped from the ruler.
+    const laneEnd = [-Infinity, -Infinity];
+    const spans = [];
+    for (const t of timed) {
+      const lane = laneEnd.findIndex(e => e <= t.s.getTime());
+      if (lane < 0) continue;
+      laneEnd[lane] = t.end.getTime();
+      const left = pos(t.s.getTime());
+      spans.push({
+        id: t.id,
+        title: t.title,
+        time: hh(t.s),
+        lane,
+        left,
+        width: Math.max(pos(t.end.getTime()) - left, 2),
+        past: t.end <= now,
+        live: t.s <= now && t.end > now
+      });
+    }
+
+    const hours = Array.from({ length: SPAN + 1 }, (_, i) => {
+      const d = new Date(from + i * HOUR);
+      return { label: String(d.getHours()).padStart(2, '0'), left: (i / SPAN) * 100 };
+    });
+
+    return {
+      spans,
+      hours,
+      nowPct: pos(now.getTime()),
+      allDay: todays.length - todays.filter(t => t.startsAt && !isNaN(new Date(t.startsAt).getTime())).length
+    };
   });
 
   readonly openCount = computed(() => this.allTasks().filter(t => t.status !== 'done').length);
@@ -162,15 +174,32 @@ export class HomeComponent {
     });
   }
 
+  /**
+   * afterNextRender runs outside the Angular zone (v17), so ticks must re-enter it or the
+   * OnPush view only refreshes when something else triggers change detection.
+   * Each tick re-aligns to the next wall-clock second, so seconds never skip or repeat.
+   */
   private startLiveClock(): void {
-    const tick = () => this.now.set(new Date());
-    tick();
-    const align = window.setTimeout(() => {
-      tick();
-      const timer = window.setInterval(tick, 1000);
-      this.destroyRef.onDestroy(() => clearInterval(timer));
-    }, 1000 - (Date.now() % 1000));
-    this.destroyRef.onDestroy(() => clearTimeout(align));
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        this.zone.run(() => this.now.set(new Date()));
+        schedule();
+      }, 1000 - (Date.now() % 1000) + 5);
+    };
+    const resync = () => {
+      if (document.visibilityState !== 'visible') return;
+      clearTimeout(timer);
+      this.zone.run(() => this.now.set(new Date()));
+      schedule();
+    };
+    this.zone.run(() => this.now.set(new Date()));
+    schedule();
+    document.addEventListener('visibilitychange', resync);
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resync);
+    });
   }
 
   reload(): void {
@@ -186,79 +215,31 @@ export class HomeComponent {
       });
   }
 
-  readonly focus = computed<FocusDay[]>(() => {
-    const list = this.allTasks();
-    const today = this.startOfDay(this.now());
-    const monday = new Date(today);
-    const dow = monday.getDay() || 7;
-    monday.setDate(monday.getDate() - dow + 1);
-    return Array.from({ length: 7 }, (_, i) => {
-      const day = new Date(monday);
-      day.setDate(monday.getDate() + i);
-      const key = this.isoDate(day);
-      const dayTasks = list.filter(t => t.dueDate === key);
-      const planned = dayTasks.length;
-      const done = dayTasks.filter(t => t.status === 'done').length;
-      return { dayKey: DAY_KEYS[day.getDay()], planned, done };
-    });
-  });
-  readonly focusMax = computed(() => Math.max(4, ...this.focus().map(d => d.planned), 1));
-  readonly focusTicks = computed(() => {
-    const max = this.focusMax();
-    return [max, Math.round(max * 0.75), Math.round(max * 0.5)].filter((v, i, a) => a.indexOf(v) === i);
-  });
-  pct(v: number): number {
-    return (v / this.focusMax()) * 100;
-  }
-
-  readonly scheduleTabs = [
-    { id: 'all' as const, key: 'home.schedule.all' },
-    { id: 'work' as const, key: 'home.schedule.work' },
-    { id: 'personal' as const, key: 'home.schedule.personal' },
-    { id: 'health' as const, key: 'home.schedule.health' }
-  ];
-  readonly scheduleTab = signal<(typeof this.scheduleTabs)[number]['id']>('all');
-
+  /** Today's open calendar entries: timed (by start) first, then all-day. */
   readonly schedule = computed<ScheduleItem[]>(() => {
     const today = this.isoDate(this.now());
-    const tab = this.scheduleTab();
     return this.allTasks()
       .filter(t => t.dueDate === today && t.status !== 'done')
-      .filter(t => {
-        if (tab === 'all') return true;
-        const tag = (t.tag ?? '').toLowerCase();
-        return tag.includes(tab);
+      .map(t => {
+        const start = t.startsAt ? new Date(t.startsAt) : null;
+        const timed = !!start && !isNaN(start.getTime());
+        return { t, sort: timed ? start!.getTime() : Infinity, timed };
       })
-      .map(t => ({
+      .sort((a, b) => (a.timed === b.timed ? a.sort - b.sort : a.timed ? -1 : 1))
+      .map(({ t, timed }) => ({
+        id: t.id,
         title: t.title,
-        time: this.formatRange(t.startsAt, t.endsAt),
+        time: timed ? this.formatRange(t.startsAt, t.endsAt) : null,
         category: t.tag ?? '',
         icon: this.iconFor(t)
       }));
   });
 
-  readonly taskTabs = [
-    { id: 'mine', key: 'home.myTasks' },
-    { id: 'projects', key: 'home.projects' }
-  ];
-  readonly taskFilters = [
-    { id: 'today', key: 'home.filter.today' },
-    { id: 'upcoming', key: 'home.filter.upcoming' },
-    { id: 'overdue', key: 'home.filter.overdue' }
-  ];
-  readonly ranges = ['1D', '1W', '1M'];
-  readonly taskTab = signal('mine');
-  readonly taskFilter = signal<string | null>(null);
-  readonly range = signal('1D');
-
+  /** Undated to-dos: open first, done ones (muted) after. */
   readonly tasks = computed<TaskRow[]>(() => {
-    const today = this.isoDate(this.now());
-    let list = this.allTasks();
-    const filter = this.taskFilter();
-    if (filter === 'today') list = list.filter(t => t.dueDate === today);
-    else if (filter === 'upcoming') list = list.filter(t => !!t.dueDate && t.dueDate > today && t.status !== 'done');
-    else if (filter === 'overdue') list = list.filter(t => !!t.dueDate && t.dueDate < today && t.status !== 'done');
-    return list.slice(0, 8).map(t => ({
+    const undated = this.allTasks().filter(t => !t.dueDate);
+    const ordered = [...undated.filter(t => t.status !== 'done'), ...undated.filter(t => t.status === 'done')];
+    return ordered.slice(0, 8).map(t => ({
       id: t.id,
       title: t.title,
       icon: this.iconFor(t),
@@ -314,7 +295,6 @@ export class HomeComponent {
 
   private iconFor(t: TaskDto): LucideIconInput {
     const tag = (t.tag ?? '').toLowerCase();
-    if (tag.includes('vault') || tag.includes('security')) return LucideLock;
     if (tag.includes('design')) return LucidePaintbrush;
     if (tag.includes('mail') || tag.includes('email')) return LucideMail;
     if (tag.includes('event') || tag.includes('calendar')) return LucideCalendar;
