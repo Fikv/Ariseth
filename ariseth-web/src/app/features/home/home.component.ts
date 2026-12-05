@@ -15,12 +15,10 @@ import {
   LucideBell,
   LucideCalendar,
   LucideCode,
-  LucideEllipsis,
   LucideFlame,
   LucideLayoutGrid,
   LucideList,
   LucidePlus,
-  LucideLock,
   LucidePaintbrush,
   LucideMail,
   LucideSquareCheck,
@@ -35,8 +33,9 @@ import { ShellStateService } from '../../shared/app-shell/shell-state.service';
 import { TaskDto, TaskService } from '../tasks/task.service';
 
 interface ScheduleItem {
+  id: number;
   title: string;
-  time: string;
+  time: string | null;
   category: string;
   icon: LucideIconInput;
 }
@@ -52,22 +51,6 @@ interface TaskRow {
   muted?: boolean;
 }
 
-interface FocusDay {
-  dayKey: string;
-  planned: number;
-  done: number;
-}
-
-const DAY_KEYS = [
-  'common.day.sun',
-  'common.day.mon',
-  'common.day.tue',
-  'common.day.wed',
-  'common.day.thu',
-  'common.day.fri',
-  'common.day.sat'
-];
-
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -76,7 +59,6 @@ const DAY_KEYS = [
     LucidePlus,
     LucideBell,
     LucideCalendar,
-    LucideEllipsis,
     LucideList,
     LucideLayoutGrid,
     LucideArrowUp,
@@ -101,6 +83,8 @@ export class HomeComponent {
   readonly hours = computed(() => String(this.now().getHours()).padStart(2, '0'));
   readonly minutes = computed(() => String(this.now().getMinutes()).padStart(2, '0'));
   readonly seconds = computed(() => String(this.now().getSeconds()).padStart(2, '0'));
+  readonly timeChars = computed(() => `${this.hours()}:${this.minutes()}`.split(''));
+  readonly secondChars = computed(() => this.seconds().split(''));
   readonly dateLabel = computed(() => {
     this.i18n.lang();
     return new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'long', day: 'numeric' }).format(this.now());
@@ -133,19 +117,6 @@ export class HomeComponent {
       title: t.title,
       time: t.start ? `${String(t.start.getHours()).padStart(2, '0')}:${String(t.start.getMinutes()).padStart(2, '0')}` : null
     }));
-  });
-
-  /** Time until the next timed task today, e.g. "1H 30M"; null when nothing is scheduled. */
-  readonly nextIn = computed(() => {
-    const now = this.now();
-    const next = this.allTasks()
-      .map(t => (t.startsAt && t.status !== 'done' ? new Date(t.startsAt) : null))
-      .filter((d): d is Date => !!d && !isNaN(d.getTime()) && d > now && d.toDateString() === now.toDateString())
-      .sort((a, b) => a.getTime() - b.getTime())[0];
-    if (!next) return null;
-    const minutes = Math.round((next.getTime() - now.getTime()) / 60_000);
-    const h = Math.floor(minutes / 60);
-    return h > 0 ? `${h}H ${minutes % 60}M` : `${minutes}M`;
   });
 
   readonly openCount = computed(() => this.allTasks().filter(t => t.status !== 'done').length);
@@ -186,79 +157,31 @@ export class HomeComponent {
       });
   }
 
-  readonly focus = computed<FocusDay[]>(() => {
-    const list = this.allTasks();
-    const today = this.startOfDay(this.now());
-    const monday = new Date(today);
-    const dow = monday.getDay() || 7;
-    monday.setDate(monday.getDate() - dow + 1);
-    return Array.from({ length: 7 }, (_, i) => {
-      const day = new Date(monday);
-      day.setDate(monday.getDate() + i);
-      const key = this.isoDate(day);
-      const dayTasks = list.filter(t => t.dueDate === key);
-      const planned = dayTasks.length;
-      const done = dayTasks.filter(t => t.status === 'done').length;
-      return { dayKey: DAY_KEYS[day.getDay()], planned, done };
-    });
-  });
-  readonly focusMax = computed(() => Math.max(4, ...this.focus().map(d => d.planned), 1));
-  readonly focusTicks = computed(() => {
-    const max = this.focusMax();
-    return [max, Math.round(max * 0.75), Math.round(max * 0.5)].filter((v, i, a) => a.indexOf(v) === i);
-  });
-  pct(v: number): number {
-    return (v / this.focusMax()) * 100;
-  }
-
-  readonly scheduleTabs = [
-    { id: 'all' as const, key: 'home.schedule.all' },
-    { id: 'work' as const, key: 'home.schedule.work' },
-    { id: 'personal' as const, key: 'home.schedule.personal' },
-    { id: 'health' as const, key: 'home.schedule.health' }
-  ];
-  readonly scheduleTab = signal<(typeof this.scheduleTabs)[number]['id']>('all');
-
+  /** Today's open calendar entries: timed (by start) first, then all-day. */
   readonly schedule = computed<ScheduleItem[]>(() => {
     const today = this.isoDate(this.now());
-    const tab = this.scheduleTab();
     return this.allTasks()
       .filter(t => t.dueDate === today && t.status !== 'done')
-      .filter(t => {
-        if (tab === 'all') return true;
-        const tag = (t.tag ?? '').toLowerCase();
-        return tag.includes(tab);
+      .map(t => {
+        const start = t.startsAt ? new Date(t.startsAt) : null;
+        const timed = !!start && !isNaN(start.getTime());
+        return { t, sort: timed ? start!.getTime() : Infinity, timed };
       })
-      .map(t => ({
+      .sort((a, b) => (a.timed === b.timed ? a.sort - b.sort : a.timed ? -1 : 1))
+      .map(({ t, timed }) => ({
+        id: t.id,
         title: t.title,
-        time: this.formatRange(t.startsAt, t.endsAt),
+        time: timed ? this.formatRange(t.startsAt, t.endsAt) : null,
         category: t.tag ?? '',
         icon: this.iconFor(t)
       }));
   });
 
-  readonly taskTabs = [
-    { id: 'mine', key: 'home.myTasks' },
-    { id: 'projects', key: 'home.projects' }
-  ];
-  readonly taskFilters = [
-    { id: 'today', key: 'home.filter.today' },
-    { id: 'upcoming', key: 'home.filter.upcoming' },
-    { id: 'overdue', key: 'home.filter.overdue' }
-  ];
-  readonly ranges = ['1D', '1W', '1M'];
-  readonly taskTab = signal('mine');
-  readonly taskFilter = signal<string | null>(null);
-  readonly range = signal('1D');
-
+  /** Undated to-dos: open first, done ones (muted) after. */
   readonly tasks = computed<TaskRow[]>(() => {
-    const today = this.isoDate(this.now());
-    let list = this.allTasks();
-    const filter = this.taskFilter();
-    if (filter === 'today') list = list.filter(t => t.dueDate === today);
-    else if (filter === 'upcoming') list = list.filter(t => !!t.dueDate && t.dueDate > today && t.status !== 'done');
-    else if (filter === 'overdue') list = list.filter(t => !!t.dueDate && t.dueDate < today && t.status !== 'done');
-    return list.slice(0, 8).map(t => ({
+    const undated = this.allTasks().filter(t => !t.dueDate);
+    const ordered = [...undated.filter(t => t.status !== 'done'), ...undated.filter(t => t.status === 'done')];
+    return ordered.slice(0, 8).map(t => ({
       id: t.id,
       title: t.title,
       icon: this.iconFor(t),
@@ -314,7 +237,6 @@ export class HomeComponent {
 
   private iconFor(t: TaskDto): LucideIconInput {
     const tag = (t.tag ?? '').toLowerCase();
-    if (tag.includes('vault') || tag.includes('security')) return LucideLock;
     if (tag.includes('design')) return LucidePaintbrush;
     if (tag.includes('mail') || tag.includes('email')) return LucideMail;
     if (tag.includes('event') || tag.includes('calendar')) return LucideCalendar;
