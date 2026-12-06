@@ -10,6 +10,7 @@ import { HabitsComponent } from './features/habits/habits.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { ComingSoonComponent } from './features/coming-soon/coming-soon.component';
 import { NotesComponent, notesCanDeactivate } from './features/notes/notes.component';
+import { FinanceComponent } from './features/finance/finance.component';
 
 export const routes: Routes = [
   {
@@ -27,6 +28,7 @@ export const routes: Routes = [
       { path: 'tasks', component: TasksComponent, title: 'Tasks · Ariseth' },
       { path: 'habits', component: HabitsComponent, title: 'Habits · Ariseth' },
       { path: 'settings', component: SettingsComponent, title: 'Settings · Ariseth' },
+      { path: 'finance', component: FinanceComponent, title: 'Finance · Ariseth' },
       { path: 'notes', component: NotesComponent, canDeactivate: [notesCanDeactivate], title: 'Notes · Ariseth' },
       { path: 'goals', component: ComingSoonComponent, data: { titleKey: 'nav.goals' }, title: 'Goals · Ariseth' },
       { path: 'journal', component: ComingSoonComponent, data: { titleKey: 'nav.journal' }, title: 'Journal · Ariseth' },

@@ -30,7 +30,15 @@ export const homeDict: DictPair = {
     'home.viewGrid': 'Grid',
     'home.allDay': 'All day',
     'home.noTasksToday': 'Nothing today',
-    'home.tasks.empty': 'No loose to-dos. Tasks without a date show up here.'
+    'home.tasks.empty': 'No loose to-dos. Tasks without a date show up here.',
+    'home.fin.title': 'This month',
+    'home.fin.of': 'of {amount} zł',
+    'home.fin.noBudget': 'No budget set',
+    'home.fin.left': '{amount} zł left',
+    'home.fin.over': 'over by {amount} zł',
+    'home.fin.open': 'Open finance',
+    'home.fin.empty': 'Nothing spent yet.',
+    'home.fin.error': 'Finance unavailable.'
   },
   pl: {
     'home.crumb': 'Start',
@@ -61,6 +69,14 @@ export const homeDict: DictPair = {
     'home.viewGrid': 'Siatka',
     'home.allDay': 'Cały dzień',
     'home.noTasksToday': 'Nic na dziś',
-    'home.tasks.empty': 'Brak luźnych zadań. Tu pojawią się zadania bez daty.'
+    'home.tasks.empty': 'Brak luźnych zadań. Tu pojawią się zadania bez daty.',
+    'home.fin.title': 'Ten miesiąc',
+    'home.fin.of': 'z {amount} zł',
+    'home.fin.noBudget': 'Brak budżetu',
+    'home.fin.left': 'zostało {amount} zł',
+    'home.fin.over': 'ponad o {amount} zł',
+    'home.fin.open': 'Otwórz finanse',
+    'home.fin.empty': 'Jeszcze nic nie wydano.',
+    'home.fin.error': 'Finanse niedostępne.'
   }
 };

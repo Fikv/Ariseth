@@ -54,6 +54,42 @@ input {
   letter-spacing: 1.4px;
 }
 
+.lang {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.lang__btn {
+  border: 0;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.lang__btn:hover {
+  color: var(--text);
+}
+
+.lang__btn--on {
+  background: var(--raised-2);
+  color: var(--text);
+}
+
+.lang__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .intro {
   margin-bottom: 30px;
 }

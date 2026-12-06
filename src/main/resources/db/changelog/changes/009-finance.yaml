@@ -1,0 +1,153 @@
+databaseChangeLog:
+  - changeSet:
+      id: 9
+      author: fikv
+      comment: expense manager - expense categories and income/expense transactions
+      changes:
+        - createTable:
+            tableName: expense_categories
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: color
+                  type: varchar(9)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: icon
+                  type: varchar(40)
+              - column:
+                  name: monthly_budget
+                  type: numeric(12,2)
+              - column:
+                  name: sort_order
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: expense_categories
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_expense_categories_user
+            onDelete: CASCADE
+
+        - sql:
+            sql: create unique index uq_expense_categories_user_name on expense_categories (user_id, lower(name))
+
+        - createTable:
+            tableName: finance_transactions
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: numeric(12,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tx_date
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(200)
+                  defaultValue: ''
+                  constraints:
+                    nullable: false
+              - column:
+                  name: note
+                  type: text
+              - column:
+                  name: category_id
+                  type: int
+              - column:
+                  name: created_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: finance_transactions
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_finance_transactions_user
+            onDelete: CASCADE
+
+        - addForeignKeyConstraint:
+            baseTableName: finance_transactions
+            baseColumnNames: category_id
+            referencedTableName: expense_categories
+            referencedColumnNames: id
+            constraintName: fk_finance_transactions_category
+            onDelete: SET NULL
+
+        - createIndex:
+            tableName: finance_transactions
+            indexName: idx_finance_transactions_user_date
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: tx_date
+
+        - createIndex:
+            tableName: finance_transactions
+            indexName: idx_finance_transactions_category
+            columns:
+              - column:
+                  name: category_id
