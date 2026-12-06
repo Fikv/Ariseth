@@ -84,6 +84,38 @@
       </div>
     </section>
 
+    <section class="fin" aria-labelledby="home-fin-title">
+      <div class="fin__head">
+        <h2 id="home-fin-title" class="mono-label">{{ 'home.fin.title' | t }} · {{ finMonth() }}</h2>
+        <a class="btn btn--ghost btn--icon btn--sm" routerLink="/finance" [attr.aria-label]="'home.fin.open' | t" [title]="'home.fin.open' | t">
+          <svg lucideArrowUpRight size="18" strokeWidth="1.8"></svg>
+        </a>
+      </div>
+      @if (finView(); as f) {
+        <a class="fin__amount" routerLink="/finance"><span class="mono">{{ fmt(f.spent) }}</span><small>zł</small></a>
+        @if (f.budget > 0) {
+          <span class="fin__bar"><span class="fin__fill" [style.width.%]="f.pct"></span></span>
+          <div class="fin__meta">
+            <span>{{ 'home.fin.of' | t: { amount: whole(f.budget) } }}</span>
+            <span class="mono" [class.is-over]="f.over">{{ (f.over ? 'home.fin.over' : 'home.fin.left') | t: { amount: whole(f.rest) } }}</span>
+          </div>
+        } @else {
+          <div class="fin__meta"><span>{{ 'home.fin.noBudget' | t }}</span></div>
+        }
+        <ul class="fin__cats">
+          @for (c of f.top; track c.categoryId) {
+            <li><i class="fin__swatch" [style.background]="c.color"></i><span class="fin__cat-name">{{ c.name }}</span><span class="mono">{{ whole(c.spent) }} zł</span></li>
+          } @empty {
+            <li class="text-muted">{{ 'home.fin.empty' | t }}</li>
+          }
+        </ul>
+      } @else if (finError()) {
+        <p class="text-muted fin__msg">{{ 'home.fin.error' | t }}</p>
+      } @else {
+        <p class="text-muted fin__msg">···</p>
+      }
+    </section>
+
     <section class="card tasks">
       <div class="tasks__head">
         <h2 class="title-lg">{{ 'home.tasks' | t }}</h2>

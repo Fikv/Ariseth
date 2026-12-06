@@ -6,10 +6,11 @@ p, dl, dd { margin: 0; }
   display: grid;
   grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.2fr) minmax(250px, 0.8fr);
   grid-template-areas:
-    'now schedule schedule'
+    'now schedule fin'
     'tasks tasks habit';
   gap: 24px;
 }
+.fin { grid-area: fin; }
 .now { grid-area: now; }
 .focus { grid-area: focus; }
 .schedule { grid-area: schedule; }
@@ -96,14 +97,14 @@ p, dl, dd { margin: 0; }
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       'now schedule'
-      'habit habit'
+      'fin habit'
       'tasks tasks';
   }
 }
 @media (max-width: 719.98px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'now' 'schedule' 'habit' 'tasks';
+    grid-template-areas: 'now' 'schedule' 'fin' 'habit' 'tasks';
     gap: 16px;
   }
   .tasks { overflow-x: auto; }
@@ -181,3 +182,38 @@ a.btn { text-decoration: none; }
   display: block; text-align: right; margin-top: 2px;
   font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--sub);
 }
+
+/* "This month" finance card: flat opaque surface, even 1px outline */
+.fin {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+.fin__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fin__head h2 { font-weight: 500; letter-spacing: 1.2px; }
+.fin__amount {
+  display: flex; align-items: baseline; gap: 6px;
+  font-size: 34px; font-weight: 400; letter-spacing: -1px; line-height: 1.05;
+  text-decoration: none; white-space: nowrap;
+}
+.fin__amount small { font-size: 14px; letter-spacing: 0; color: var(--sub); }
+.fin__bar {
+  display: block; height: 4px; border-radius: 2px; overflow: hidden;
+  background: var(--raised); outline: 1px solid var(--line); outline-offset: -1px;
+}
+.fin__fill { display: block; height: 100%; background: var(--text); }
+.fin__meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--sub); }
+.fin__meta .mono { font-size: 11.5px; }
+.fin__meta .is-over { color: var(--text); font-weight: 600; }
+.fin__cats {
+  margin: auto 0 0; padding: 10px 0 0; list-style: none;
+  display: flex; flex-direction: column; gap: 8px;
+  border-top: 1px solid var(--line); font-size: 13px;
+}
+.fin__cats li { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.fin__cats .mono { font-size: 12px; color: var(--sub); white-space: nowrap; }
+.fin__cat-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin__swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.fin__msg { font-size: 13px; }
