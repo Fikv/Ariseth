@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export type TransactionType = 'expense' | 'income';
@@ -78,15 +78,20 @@ export class FinanceService {
   private readonly api = environment.apiUrl;
 
   categories(): Observable<ExpenseCategory[]> {
-    return this.http.get<ExpenseCategory[]>(`${this.api}/expense-categories`);
+    return this.http.get<ExpenseCategory[]>(`${this.api}/expense-categories`).pipe(map(list => list.map(normalizeCategory)));
   }
 
   createCategory(body: ExpenseCategoryWrite): Observable<ExpenseCategory> {
-    return this.http.post<ExpenseCategory>(`${this.api}/expense-categories`, body);
+    return this.http.post<ExpenseCategory>(`${this.api}/expense-categories`, body).pipe(map(normalizeCategory));
   }
 
+  /**
+   * Backend PUT semantics: monthlyBudget null/absent = "unchanged", -1 = clear.
+   * Callers pass the desired state (null = no budget); this maps null → -1.
+   */
   updateCategory(id: number, body: ExpenseCategoryWrite): Observable<ExpenseCategory> {
-    return this.http.put<ExpenseCategory>(`${this.api}/expense-categories/${id}`, body);
+    const payload = { ...body, monthlyBudget: body.monthlyBudget == null ? -1 : body.monthlyBudget };
+    return this.http.put<ExpenseCategory>(`${this.api}/expense-categories/${id}`, payload).pipe(map(normalizeCategory));
   }
 
   deleteCategory(id: number): Observable<void> {
@@ -104,6 +109,7 @@ export class FinanceService {
     return this.http.post<Transaction>(`${this.api}/transactions`, body);
   }
 
+  /** Full replace: every field is sent; categoryId null clears the category. */
   updateTransaction(id: number, body: TransactionWrite): Observable<Transaction> {
     return this.http.put<Transaction>(`${this.api}/transactions/${id}`, body);
   }
@@ -116,6 +122,11 @@ export class FinanceService {
   summary(month: string): Observable<FinanceSummary> {
     return this.http.get<FinanceSummary>(`${this.api}/finance/summary`, { params: { month } });
   }
+}
+
+/** Defensive: treat a non-positive budget (e.g. the -1 "clear" sentinel) as no budget; icon may be null. */
+function normalizeCategory(c: ExpenseCategory): ExpenseCategory {
+  return { ...c, icon: c.icon ?? null, monthlyBudget: c.monthlyBudget != null && c.monthlyBudget > 0 ? c.monthlyBudget : null };
 }
 
 /** Shared helpers (also used by the Home "this month" card). */
