@@ -32,6 +32,7 @@ import { CurrentUserService } from '../../shared/user/current-user.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ShellStateService } from '../../shared/app-shell/shell-state.service';
 import { TaskDto, TaskService } from '../tasks/task.service';
+import { FinanceService, FinanceSummary, formatAmount, formatWhole, monthKey } from '../finance/finance.service';
 
 interface ScheduleItem {
   id: number;
@@ -80,6 +81,30 @@ export class HomeComponent {
   private readonly shell = inject(ShellStateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly zone = inject(NgZone);
+  private readonly finance = inject(FinanceService);
+
+  /** "This month" finance card */
+  readonly finSummary = signal<FinanceSummary | null>(null);
+  readonly finError = signal(false);
+  readonly fmt = formatAmount;
+  readonly whole = formatWhole;
+  readonly finMonth = computed(() => {
+    const s = new Intl.DateTimeFormat(this.i18n.locale(), { month: 'long' }).format(this.now());
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  });
+  readonly finView = computed(() => {
+    const s = this.finSummary();
+    if (!s) return null;
+    const budget = s.budgetTotal ?? 0;
+    return {
+      spent: s.spent,
+      budget,
+      pct: budget > 0 ? Math.min(100, (s.spent / budget) * 100) : 0,
+      over: budget > 0 && s.spent > budget,
+      rest: Math.abs(budget - s.spent),
+      top: [...s.byCategory].filter(c => c.spent > 0).sort((a, b) => b.spent - a.spent).slice(0, 3)
+    };
+  });
 
   readonly now = signal(new Date());
   readonly hours = computed(() => String(this.now().getHours()).padStart(2, '0'));
@@ -171,6 +196,7 @@ export class HomeComponent {
     afterNextRender(() => {
       this.startLiveClock();
       this.reload();
+      this.loadFinance();
     });
   }
 
@@ -212,6 +238,19 @@ export class HomeComponent {
           this.shell.taskBadge.set(list.filter(t => t.status !== 'done').length);
         },
         error: () => this.allTasks.set([])
+      });
+  }
+
+  private loadFinance(): void {
+    this.finance
+      .summary(monthKey(new Date()))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: s => {
+          this.finSummary.set(s);
+          this.finError.set(false);
+        },
+        error: () => this.finError.set(true)
       });
   }
 

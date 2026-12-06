@@ -1,0 +1,487 @@
+<app-page-header
+  [crumb]="'fin.crumb' | t"
+  [title]="'fin.title' | t"
+  [searchPlaceholder]="'fin.search' | t"
+  [hasNotifications]="false"
+  (searchChange)="search.set($event)"
+>
+  <button type="button" class="btn btn--primary btn--lg" (click)="openAdd('expense')">
+    <svg lucidePlus size="18" strokeWidth="2"></svg>
+    <span>{{ 'fin.add' | t }}</span>
+  </button>
+</app-page-header>
+
+<div class="page-body">
+  <!-- month switcher -->
+  <div class="month">
+    <button type="button" class="btn btn--secondary btn--icon" [attr.aria-label]="'fin.prevMonth' | t" [title]="'fin.prevMonth' | t" (click)="shiftMonth(-1)">
+      <svg lucideChevronLeft size="18" strokeWidth="1.8"></svg>
+    </button>
+    <h2 class="month__label title-md" aria-live="polite">{{ monthLabel() }}</h2>
+    <button type="button" class="btn btn--secondary btn--icon" [attr.aria-label]="'fin.nextMonth' | t" [title]="'fin.nextMonth' | t" (click)="shiftMonth(1)">
+      <svg lucideChevronRight size="18" strokeWidth="1.8"></svg>
+    </button>
+    @if (!isCurrentMonth()) {
+      <button type="button" class="btn btn--ghost btn--sm" (click)="goToCurrentMonth()">{{ 'fin.thisMonth' | t }}</button>
+    }
+    @if (loading()) {
+      <span class="mono-label month__loading">···</span>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="fcard fin-error" role="alert">
+      <span>{{ 'fin.error' | t }}</span>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="load()">{{ 'fin.retry' | t }}</button>
+    </div>
+  }
+
+  <!-- KPI tiles -->
+  <div class="kpis">
+    <section class="fcard kpi-tile">
+      <span class="mono-label">{{ 'fin.kpi.spent' | t }}</span>
+      <p class="kpi-tile__value"><span class="mono">{{ fmt(spent()) }}</span><small>zł</small></p>
+      @if (budget() > 0) {
+        <span class="bar" [class.is-over]="overBudget()"><span class="bar__fill" [style.width.%]="budgetPct()"></span></span>
+        <span class="kpi-tile__sub">{{ 'fin.kpi.ofBudget' | t: { amount: whole(budget()) } }}</span>
+      } @else {
+        <span class="kpi-tile__sub">{{ 'fin.kpi.noBudget' | t }}</span>
+      }
+      @if (delta(); as d) {
+        <span class="kpi-tile__delta mono">
+          {{ d.text }} <span class="text-muted">{{ (d.toDate ? 'fin.kpi.vsPrevToDate' : 'fin.kpi.vsPrev') | t: { month: d.month } }}</span>
+        </span>
+      }
+    </section>
+
+    <section class="fcard kpi-tile">
+      <span class="mono-label">{{ 'fin.kpi.income' | t }}</span>
+      <p class="kpi-tile__value"><span class="mono">{{ fmt(income()) }}</span><small>zł</small></p>
+      <span class="kpi-tile__sub">{{ 'fin.kpi.incomeSub' | t: { count: incomeCount() } }}</span>
+    </section>
+
+    <section class="fcard kpi-tile">
+      <span class="mono-label">{{ 'fin.kpi.balance' | t }}</span>
+      <p class="kpi-tile__value" [class.is-negative]="balance() < 0">
+        <span class="mono">{{ signedTotal(balance()) }}</span><small>zł</small>
+      </p>
+      <span class="kpi-tile__sub">{{ 'fin.kpi.balanceSub' | t }}</span>
+    </section>
+
+    <section class="fcard kpi-tile">
+      <span class="mono-label">{{ 'fin.kpi.perDay' | t }}</span>
+      @switch (perDay().kind) {
+        @case ('closed') {
+          <p class="kpi-tile__value kpi-tile__value--na"><span class="mono">—</span></p>
+          <span class="kpi-tile__sub">{{ 'fin.kpi.closed' | t }}</span>
+        }
+        @case ('nobudget') {
+          <p class="kpi-tile__value kpi-tile__value--na"><span class="mono">—</span></p>
+          <span class="kpi-tile__sub">{{ 'fin.kpi.setBudget' | t }}</span>
+        }
+        @default {
+          <p class="kpi-tile__value"><span class="mono">{{ fmt(perDay().value) }}</span><small>zł</small></p>
+          @if (perDay().kind === 'current' && overBudget()) {
+            <span class="kpi-tile__sub is-warn">{{ 'fin.kpi.overBudget' | t: { amount: fmt(spent() - budget()) } }}</span>
+          } @else {
+            <span class="kpi-tile__sub">{{ (perDay().kind === 'current' ? 'fin.kpi.perDaySub' : 'fin.kpi.perDayFuture') | t: { days: perDay().days } }}</span>
+          }
+        }
+      }
+    </section>
+  </div>
+
+  <div class="fin-grid">
+    <div class="fin-col">
+      <!-- daily chart -->
+      <section class="fcard fcard--pad daily" aria-labelledby="fin-daily-title">
+        <header class="fcard__head">
+          <h2 id="fin-daily-title" class="title-md">{{ 'fin.daily.title' | t }}</h2>
+          <div class="daily__legend mono-label">
+            @if (pace() > 0) {
+              <span class="daily__key"><i class="daily__key-pace"></i>{{ 'fin.daily.pace' | t: { amount: whole(pace()) } }}</span>
+            }
+            @if (isCurrentMonth()) {
+              <span class="daily__key"><i class="daily__key-today"></i>{{ 'fin.daily.today' | t }}</span>
+            }
+          </div>
+        </header>
+
+        <div class="chart">
+          <div class="chart__plot">
+            @for (tick of chart().ticks; track tick.v) {
+              <div class="chart__grid" [style.bottom.%]="tick.pct">
+                <span class="chart__ylabel mono">{{ tick.label }}</span>
+              </div>
+            }
+            @if (chart().pacePct !== null) {
+              <div class="chart__pace" [style.bottom.%]="chart().pacePct"></div>
+            }
+            <div class="chart__bars">
+              @for (b of chart().bars; track b.date) {
+                <div [class]="'chart__col is-' + b.state" [title]="dayTitle(b)">
+                  @if (b.state === 'future') {
+                    <i class="chart__dot"></i>
+                  } @else {
+                    <i class="chart__bar" [class.is-zero]="b.spent === 0" [style.height.%]="b.pct"></i>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          <div class="chart__x mono">
+            @for (b of chart().bars; track b.date) {
+              <span [class.is-today]="b.state === 'today'">{{ b.label || b.state === 'today' ? b.day : '' }}</span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- transactions -->
+      <section class="fcard tx" aria-labelledby="fin-tx-title">
+        <header class="fcard__head tx__head">
+          <h2 id="fin-tx-title" class="title-md">{{ 'fin.tx.title' | t }}</h2>
+          <div class="tx__filters">
+            <div class="tabs tabs--plain" role="tablist">
+              <button type="button" role="tab" class="tab" [class.tab--active]="tab() === 'all'" [attr.aria-selected]="tab() === 'all'" (click)="setTab('all')">{{ 'fin.tx.all' | t }}</button>
+              <button type="button" role="tab" class="tab" [class.tab--active]="tab() === 'expense'" [attr.aria-selected]="tab() === 'expense'" (click)="setTab('expense')">{{ 'fin.tx.expenses' | t }}</button>
+              <button type="button" role="tab" class="tab" [class.tab--active]="tab() === 'income'" [attr.aria-selected]="tab() === 'income'" (click)="setTab('income')">{{ 'fin.tx.income' | t }}</button>
+            </div>
+            <select class="select" [attr.aria-label]="'fin.tx.filterBy' | t" [value]="catFilterValue()" (change)="onCategorySelect($any($event.target).value)">
+              <option value="">{{ 'fin.tx.allCategories' | t }}</option>
+              @for (r of categoryRows(); track r.key) {
+                <option [value]="r.key" [selected]="catFilterValue() === '' + r.key">{{ r.name }}</option>
+              }
+              @if (!categoryRows().some(isNone)) {
+                <option value="none" [selected]="catFilterValue() === 'none'">{{ 'fin.tx.noCategory' | t }}</option>
+              }
+            </select>
+          </div>
+        </header>
+
+        @if (filterName(); as fname) {
+          <div class="tx__active-filter">
+            <span class="mono-label">{{ fname }}</span>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="catFilter.set(null)">
+              <svg lucideX size="14" strokeWidth="2"></svg>{{ 'fin.tx.clearFilter' | t }}
+            </button>
+          </div>
+        }
+
+        <div class="tx__list">
+          @for (g of groups(); track g.date) {
+            <div class="tx__day">
+              <div class="tx__day-head">
+                <span class="mono-label">{{ g.label }}</span>
+                <span class="mono tx__day-total">{{ signedTotal(g.total) }} zł</span>
+              </div>
+              @for (t of g.items; track t.id) {
+                <div class="tx__row" [class.is-income]="t.type === 'income'">
+                  <i class="swatch" [style.background]="t.category?.color ?? 'var(--line-2)'"></i>
+                  <span class="tx__text">
+                    <strong>{{ t.description || ('fin.tx.untitled' | t) }}</strong>
+                    <span class="tx__cat">{{ t.category?.name ?? ('fin.tx.noCategory' | t) }}@if (t.note) { · {{ t.note }} }</span>
+                  </span>
+                  <span class="tx__amount mono">{{ signed(t) }} zł</span>
+                  <span class="tx__actions">
+                    @if (pendingDelete() === t.id) {
+                      <button type="button" class="btn btn--secondary btn--sm" (click)="confirmDelete(t.id)">{{ 'fin.tx.confirmDelete' | t }}</button>
+                      <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'fin.form.cancel' | t" (click)="pendingDelete.set(null)">
+                        <svg lucideX size="15" strokeWidth="1.8"></svg>
+                      </button>
+                    } @else {
+                      <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'fin.tx.edit' | t" [title]="'fin.tx.edit' | t" (click)="openEdit(t)">
+                        <svg lucidePencil size="15" strokeWidth="1.8"></svg>
+                      </button>
+                      <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'fin.tx.delete' | t" [title]="'fin.tx.delete' | t" (click)="askDelete(t.id)">
+                        <svg lucideTrash2 size="15" strokeWidth="1.8"></svg>
+                      </button>
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+          } @empty {
+            <p class="text-muted tx__empty">{{ (transactions().length ? 'fin.tx.emptyFilter' : 'fin.tx.empty') | t }}</p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="fin-col">
+      <!-- categories -->
+      <section class="fcard fcard--pad cats" aria-labelledby="fin-cats-title">
+        <header class="fcard__head">
+          <h2 id="fin-cats-title" class="title-md">{{ 'fin.cat.title' | t }}</h2>
+          <button type="button" class="btn btn--ghost btn--sm" (click)="toggleManage()">
+            @if (manage()) {
+              <svg lucideCheck size="15" strokeWidth="2"></svg>{{ 'fin.cat.done' | t }}
+            } @else {
+              <svg lucidePencil size="14" strokeWidth="1.8"></svg>{{ 'fin.cat.manage' | t }}
+            }
+          </button>
+        </header>
+
+        <ul class="cats__list">
+          @for (r of categoryRows(); track r.key) {
+            @if (manage() && r.cat; as cat) {
+              <li class="cat cat--edit">
+                <label class="cat__color" [attr.aria-label]="'fin.cat.color' | t">
+                  <i class="swatch swatch--lg" [style.background]="cat.color"></i>
+                  <input type="color" [value]="cat.color" (change)="recolorCategory(cat, $any($event.target).value)">
+                </label>
+                <input
+                  class="input input--sm cat__name-input"
+                  [attr.aria-label]="'fin.cat.name' | t"
+                  [value]="cat.name"
+                  (keydown.enter)="$any($event.target).blur()"
+                  (blur)="renameCategory(cat, $any($event.target).value)"
+                >
+                @if (catPendingDelete() === cat.id) {
+                  <button type="button" class="btn btn--secondary btn--sm" [title]="'fin.cat.confirmDelete' | t" (click)="deleteCategory(cat.id)">{{ 'fin.tx.confirmDelete' | t }}</button>
+                  <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'fin.form.cancel' | t" (click)="catPendingDelete.set(null)">
+                    <svg lucideX size="15" strokeWidth="1.8"></svg>
+                  </button>
+                } @else {
+                  <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'fin.cat.delete' | t" [title]="'fin.cat.delete' | t" (click)="catPendingDelete.set(cat.id)">
+                    <svg lucideTrash2 size="15" strokeWidth="1.8"></svg>
+                  </button>
+                }
+              </li>
+            } @else if (!manage()) {
+              <li
+                class="cat"
+                role="button"
+                tabindex="0"
+                [class.is-active]="catFilter() === r.key"
+                [class.is-dim]="catFilter() !== null && catFilter() !== r.key"
+                [class.is-over]="r.over"
+                (click)="toggleCategoryFilter(r.key)"
+                (keydown.enter)="toggleCategoryFilter(r.key)"
+              >
+                <div class="cat__top">
+                  <i class="swatch" [style.background]="r.color"></i>
+                  <span class="cat__name">{{ r.name }}</span>
+                  <span class="cat__amounts mono">
+                    {{ whole(r.spent) }}
+                    @if (r.cat && budgetEdit() === r.cat.id) {
+                      / <input
+                        class="cat__budget-input mono"
+                        inputmode="decimal"
+                        autofocus
+                        [attr.aria-label]="'fin.cat.budget' | t"
+                        [value]="budgetDraft()"
+                        (click)="$event.stopPropagation()"
+                        (input)="budgetDraft.set($any($event.target).value)"
+                        (keydown.enter)="$event.stopPropagation(); commitBudget(r.cat)"
+                        (keydown.escape)="cancelBudget()"
+                        (blur)="commitBudget(r.cat)"
+                      > zł
+                    } @else if (r.cat) {
+                      <button type="button" class="cat__budget" [title]="'fin.cat.setBudget' | t" (click)="startBudgetEdit(r, $event)">
+                        / {{ r.budget ? whole(r.budget) + ' zł' : ('fin.cat.noBudget' | t) }}
+                      </button>
+                    } @else {
+                      zł
+                    }
+                  </span>
+                </div>
+                @if (r.budget) {
+                  <span class="bar bar--thin" [class.is-over]="r.over">
+                    <span class="bar__fill" [style.width.%]="r.pct" [style.background]="r.color"></span>
+                  </span>
+                  <span class="cat__state mono" [class.is-warn]="r.over">
+                    {{ (r.over ? 'fin.cat.over' : 'fin.cat.left') | t: { amount: whole(r.over ? r.spent - r.budget : r.budget - r.spent) } }}
+                  </span>
+                }
+              </li>
+            }
+          } @empty {
+            <li class="text-muted">{{ 'fin.cat.empty' | t }}</li>
+          }
+        </ul>
+
+        @if (manage()) {
+          <form class="cat cat--edit cat--new" (ngSubmit)="addCategory()">
+            <label class="cat__color" [attr.aria-label]="'fin.cat.color' | t">
+              <i class="swatch swatch--lg" [style.background]="newCatColor()"></i>
+              <input type="color" name="newColor" [ngModel]="newCatColor()" (ngModelChange)="newCatColor.set($event)">
+            </label>
+            <input
+              class="input input--sm cat__name-input"
+              name="newName"
+              [placeholder]="'fin.cat.newName' | t"
+              [ngModel]="newCatName()"
+              (ngModelChange)="newCatName.set($event)"
+            >
+            <button type="submit" class="btn btn--secondary btn--sm">
+              <svg lucidePlus size="14" strokeWidth="2"></svg>{{ 'fin.cat.add' | t }}
+            </button>
+          </form>
+        } @else if (categoryRows().length) {
+          <p class="cats__hint text-muted">{{ 'fin.cat.hint' | t }}</p>
+        }
+      </section>
+
+      <!-- quick entry -->
+      <section class="fcard fcard--pad quick" aria-labelledby="fin-quick-title">
+        <header class="fcard__head">
+          <h2 id="fin-quick-title" class="title-md">{{ 'fin.quick.title' | t }}</h2>
+          <span class="mono-label">{{ quickFlash() ? ('fin.quick.added' | t) : ('fin.quick.hint' | t) }}</span>
+        </header>
+        <form class="quick__form" (ngSubmit)="submitQuick()">
+          <div class="quick__amount-row">
+            <label class="quick__amount" [class.is-error]="quickError()">
+              <input
+                class="mono"
+                name="qAmount"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0,00"
+                [attr.aria-label]="'fin.quick.amount' | t"
+                [ngModel]="quick().amount"
+                (ngModelChange)="patchQuick({ amount: $event })"
+              >
+              <span>zł</span>
+            </label>
+            <div class="seg" role="radiogroup">
+              <button type="button" role="radio" class="seg__btn" [class.is-on]="quick().type === 'expense'" [attr.aria-checked]="quick().type === 'expense'" (click)="patchQuick({ type: 'expense' })">{{ 'fin.quick.expense' | t }}</button>
+              <button type="button" role="radio" class="seg__btn" [class.is-on]="quick().type === 'income'" [attr.aria-checked]="quick().type === 'income'" (click)="patchQuick({ type: 'income' })">{{ 'fin.quick.income' | t }}</button>
+            </div>
+          </div>
+          @if (quickError()) {
+            <span class="field__error">{{ 'fin.form.amountError' | t }}</span>
+          }
+
+          <div class="chips" role="radiogroup" [attr.aria-label]="'fin.quick.category' | t">
+            @for (c of categories(); track c.id) {
+              <button
+                type="button"
+                role="radio"
+                class="chip"
+                [class.is-on]="quick().categoryId === c.id"
+                [attr.aria-checked]="quick().categoryId === c.id"
+                (click)="patchQuick({ categoryId: quick().categoryId === c.id ? null : c.id })"
+              >
+                <i class="swatch" [style.background]="c.color"></i>{{ c.name }}
+              </button>
+            }
+          </div>
+
+          <div class="quick__row">
+            <input
+              class="input input--sm"
+              name="qDesc"
+              [placeholder]="'fin.quick.descPh' | t"
+              [attr.aria-label]="'fin.quick.description' | t"
+              [ngModel]="quick().description"
+              (ngModelChange)="patchQuick({ description: $event })"
+            >
+            <input
+              class="input input--sm quick__date mono"
+              type="date"
+              name="qDate"
+              required
+              [attr.aria-label]="'fin.quick.date' | t"
+              [ngModel]="quick().date"
+              (ngModelChange)="patchQuick({ date: $event })"
+            >
+          </div>
+          <button type="submit" class="btn btn--primary btn--block" [disabled]="quickBusy()">
+            <svg lucidePlus size="16" strokeWidth="2"></svg>{{ 'fin.quick.submit' | t }}
+          </button>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+
+@if (dialog(); as d) {
+  <div class="scrim" (click)="closeDialog()">
+    <div
+      class="fcard fcard--pad dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fin-dialog-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="fcard__head">
+        <h2 id="fin-dialog-title" class="title-md">
+          {{ (d.id != null ? 'fin.form.edit' : d.type === 'income' ? 'fin.form.addIncome' : 'fin.form.addExpense') | t }}
+        </h2>
+        <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'fin.form.close' | t" (click)="closeDialog()">
+          <svg lucideX size="16" strokeWidth="1.8"></svg>
+        </button>
+      </header>
+
+      <form class="dialog__form" (ngSubmit)="saveDialog()">
+        <div class="quick__amount-row">
+          <label class="quick__amount" [class.is-error]="dialogError() === 'amount'">
+            <input
+              class="mono"
+              name="dAmount"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0,00"
+              autofocus
+              [attr.aria-label]="'fin.quick.amount' | t"
+              [ngModel]="d.amount"
+              (ngModelChange)="patchDialog({ amount: $event })"
+            >
+            <span>zł</span>
+          </label>
+          <div class="seg" role="radiogroup">
+            <button type="button" role="radio" class="seg__btn" [class.is-on]="d.type === 'expense'" [attr.aria-checked]="d.type === 'expense'" (click)="patchDialog({ type: 'expense' })">{{ 'fin.quick.expense' | t }}</button>
+            <button type="button" role="radio" class="seg__btn" [class.is-on]="d.type === 'income'" [attr.aria-checked]="d.type === 'income'" (click)="patchDialog({ type: 'income' })">{{ 'fin.quick.income' | t }}</button>
+          </div>
+        </div>
+        @if (dialogError() === 'amount') {
+          <span class="field__error">{{ 'fin.form.amountError' | t }}</span>
+        }
+
+        <div class="field">
+          <span class="mono-label">{{ 'fin.quick.category' | t }}</span>
+          <div class="chips">
+            <button type="button" class="chip" [class.is-on]="d.categoryId === null" (click)="patchDialog({ categoryId: null })">{{ 'fin.form.none' | t }}</button>
+            @for (c of categories(); track c.id) {
+              <button type="button" class="chip" [class.is-on]="d.categoryId === c.id" (click)="patchDialog({ categoryId: c.id })">
+                <i class="swatch" [style.background]="c.color"></i>{{ c.name }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="mono-label">{{ 'fin.quick.description' | t }}</span>
+            <input class="input input--sm" name="dDesc" [placeholder]="'fin.quick.descPh' | t" [ngModel]="d.description" (ngModelChange)="patchDialog({ description: $event })">
+          </label>
+          <label class="field">
+            <span class="mono-label">{{ 'fin.quick.date' | t }}</span>
+            <input class="input input--sm mono" type="date" name="dDate" required [ngModel]="d.date" (ngModelChange)="patchDialog({ date: $event })">
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="mono-label">{{ 'fin.form.note' | t }}</span>
+          <input class="input input--sm" name="dNote" [placeholder]="'fin.form.notePh' | t" [ngModel]="d.note" (ngModelChange)="patchDialog({ note: $event })">
+        </label>
+
+        @if (dialogError() === 'save') {
+          <span class="field__error">{{ 'fin.form.saveError' | t }}</span>
+        }
+
+        <footer class="dialog__foot">
+          @if (d.id != null) {
+            <button type="button" class="btn btn--ghost btn--sm" (click)="deleteFromDialog()">
+              <svg lucideTrash2 size="15" strokeWidth="1.8"></svg>{{ 'fin.tx.delete' | t }}
+            </button>
+          }
+          <span class="dialog__spacer"></span>
+          <button type="button" class="btn btn--secondary" (click)="closeDialog()">{{ 'fin.form.cancel' | t }}</button>
+          <button type="submit" class="btn btn--primary" [disabled]="dialogBusy()">{{ 'fin.form.save' | t }}</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}
