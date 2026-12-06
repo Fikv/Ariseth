@@ -21,6 +21,7 @@ import {
 import { AuthService } from '../../../../core/auth/auth.service';
 import { LocalStorageService } from '../../../../common/local-storage.service';
 import { TPipe } from '../../../../core/i18n/t.pipe';
+import { I18nService, LANGS, Lang } from '../../../../core/i18n/i18n.service';
 
 interface DialTick {
   x1: number;
@@ -57,6 +58,12 @@ function polar(radius: number, angleDeg: number): [number, number] {
   return [C + radius * Math.cos(rad), C + radius * Math.sin(rad)];
 }
 
+function eventsKey(n: number): string {
+  if (n === 1) return 'auth.eventsOne';
+  const tens = n % 100;
+  return n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? 'auth.eventsFew' : 'auth.eventsMany';
+}
+
 function arcPath(radius: number, startDeg: number, endDeg: number): string {
   const [x1, y1] = polar(radius, startDeg);
   const [x2, y2] = polar(radius, endDeg);
@@ -78,6 +85,7 @@ export class LoginViewComponent {
   private readonly storage = inject(LocalStorageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly zone = inject(NgZone);
+  private readonly i18n = inject(I18nService);
 
   readonly loginInput = signal('');
   readonly passwordInput = signal('');
@@ -103,10 +111,10 @@ export class LoginViewComponent {
   });
 
   readonly segments: DialSegment[] = [
-    { label: 'Focus', start: 3, end: 66, accent: true, labelAngle: 32 },
-    { label: 'Build', start: 72, end: 172, accent: false, labelAngle: 122 },
-    { label: 'Rest', start: 178, end: 262, accent: false, labelAngle: 220 },
-    { label: 'Plan', start: 268, end: 357, accent: false, labelAngle: 312 }
+    { label: 'auth.segFocus', start: 3, end: 66, accent: true, labelAngle: 32 },
+    { label: 'auth.segBuild', start: 72, end: 172, accent: false, labelAngle: 122 },
+    { label: 'auth.segRest', start: 178, end: 262, accent: false, labelAngle: 220 },
+    { label: 'auth.segPlan', start: 268, end: 357, accent: false, labelAngle: 312 }
   ].map(segment => {
     const [labelX, labelY] = polar(452, segment.labelAngle);
     return {
@@ -134,9 +142,10 @@ export class LoginViewComponent {
 
   readonly dateLabel = computed(() => {
     const now = this.now();
-    const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(now);
-    const month = new Intl.DateTimeFormat('en-US', { month: 'short' }).format(now);
-    return `${weekday} · ${month} ${now.getDate()}`;
+    const locale = this.i18n.locale();
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(now);
+    const month = new Intl.DateTimeFormat(locale, { month: 'short' }).format(now).replace('.', '');
+    return `${weekday} · ${now.getDate()} ${month}`;
   });
 
   private readonly todaysEvents = computed(() => {
@@ -150,18 +159,22 @@ export class LoginViewComponent {
   readonly nextLabel = computed(() => {
     const current = this.time();
     const next = this.todaysEvents().find(task => (task.startTime ?? '') >= current);
-    return next ? `Next · ${next.title ?? 'Event'} ${next.startTime}` : 'Next · Plan your day';
+    if (!next) return this.i18n.t('auth.nextEmpty');
+    return this.i18n.t('auth.next', { title: next.title ?? this.i18n.t('auth.event'), time: next.startTime ?? '' });
   });
 
   readonly summaryLabel = computed(() => {
     const events = this.todaysEvents();
-    if (events.length === 0) return 'No events today';
+    if (events.length === 0) return this.i18n.t('auth.noEvents');
     const minutes = events.reduce((sum, task) => sum + (Number(task.durationMinutes) || 0), 0);
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
     const planned = hours > 0 ? `${hours}h${rest ? ` ${rest}m` : ''}` : `${rest}m`;
-    return `${events.length} ${events.length === 1 ? 'event' : 'events'} · ${planned} planned`;
+    return this.i18n.t('auth.summary', { count: events.length, events: this.i18n.t(eventsKey(events.length)), planned });
   });
+
+  readonly langs = LANGS;
+  readonly lang = this.i18n.lang;
 
   readonly year = new Date().getFullYear();
 
@@ -236,12 +249,16 @@ export class LoginViewComponent {
     });
   }
 
+  setLang(lang: Lang): void {
+    this.i18n.setLang(lang);
+  }
+
   private describeError(err: unknown): string {
     if (err instanceof HttpErrorResponse) {
-      if (err.status === 0) return "Can't reach the server. Check your connection and try again.";
-      if (err.status === 400 || err.status === 401 || err.status === 403) return 'Wrong login or password.';
-      if (err.status >= 500) return 'The server had a problem. Try again in a moment.';
+      if (err.status === 0) return 'auth.errOffline';
+      if (err.status === 400 || err.status === 401 || err.status === 403) return 'auth.errCreds';
+      if (err.status >= 500) return 'auth.errServer';
     }
-    return 'Sign in failed. Try again.';
+    return 'auth.errFailed';
   }
 }

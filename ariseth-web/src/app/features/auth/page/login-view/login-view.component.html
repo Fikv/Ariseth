@@ -9,6 +9,11 @@
       </svg>
       <span class="brand__name">Ariseth</span>
       <span class="brand__version mono">V2.0</span>
+      <div class="lang mono" role="group" [attr.aria-label]="'auth.language' | t">
+        @for (l of langs; track l.id) {
+          <button type="button" class="lang__btn" [class.lang__btn--on]="lang() === l.id" [attr.aria-pressed]="lang() === l.id" [attr.title]="l.name" (click)="setLang(l.id)">{{ l.label }}</button>
+        }
+      </div>
     </header>
 
     <div class="intro">
@@ -93,12 +98,12 @@
 
       <p class="form__error" role="alert" aria-live="polite">
         @if (errorMessage()) {
-          {{ errorMessage() }}
+          {{ errorMessage()! | t }}
         }
       </p>
     </form>
 
-    <p class="secure mono-label">Encrypted · AES-256</p>
+    <p class="secure mono-label">{{ 'auth.secure' | t }}</p>
   </section>
 
   <div class="dial" [class.dial--live]="clockOffset() !== null" [style.--offset]="(clockOffset() ?? 0) + 's'" aria-hidden="true">
@@ -124,7 +129,7 @@
           [attr.y]="segment.labelY"
           text-anchor="middle"
           dominant-baseline="middle"
-        >{{ segment.label.toUpperCase() }}</text>
+        >{{ (segment.label | t).toUpperCase() }}</text>
       }
       <circle class="dial__guide" cx="500" cy="500" [attr.r]="innerRing" />
     </svg>
@@ -152,6 +157,6 @@
 
   <footer class="login__foot mono-label">
     <span>© {{ year }} Ariseth</span>
-    <span class="status"><span class="dot"></span> Status · All systems normal</span>
+    <span class="status"><span class="dot"></span> {{ 'auth.status' | t }}</span>
   </footer>
 </main>
