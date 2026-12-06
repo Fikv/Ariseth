@@ -14,6 +14,7 @@ import {
   LucideCalendar,
   LucideCalendarRange,
   LucideChevronDown,
+  LucideCircleDollarSign,
   LucideCircleQuestionMark,
   LucideDynamicIcon,
   LucideFile,
@@ -109,6 +110,7 @@ export class SidebarComponent {
         { kind: 'link', key: 'nav.journal', icon: LucideBook, link: '/journal' }
       ]
     },
+    { kind: 'link', key: 'nav.finance', icon: LucideCircleDollarSign, link: '/finance' },
     {
       kind: 'group',
       id: 'settings',
