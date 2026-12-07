@@ -116,6 +116,54 @@
       }
     </section>
 
+    <section class="mood" aria-labelledby="home-mood-title">
+      <div class="fin__head">
+        <h2 id="home-mood-title" class="mono-label">{{ 'home.mood.title' | t }}</h2>
+        <a class="btn btn--ghost btn--icon btn--sm" routerLink="/journal" [attr.aria-label]="'home.mood.open' | t" [title]="'home.mood.open' | t">
+          <svg lucideArrowUpRight size="18" strokeWidth="1.8"></svg>
+        </a>
+      </div>
+      @switch (moodState()) {
+        @case ('vault') {
+          <p class="text-muted mood__msg">{{ 'home.mood.vault' | t }}</p>
+          <a class="btn btn--secondary btn--sm mood__link" routerLink="/settings" fragment="integrations">{{ 'home.mood.connect' | t }}</a>
+        }
+        @case ('error') {
+          <p class="text-muted mood__msg">{{ 'home.mood.error' | t }}</p>
+        }
+        @case ('loading') {
+          <p class="text-muted mood__msg">···</p>
+        }
+        @default {
+          @if (todayEntry()?.mood; as m) {
+            <div class="mood__set">
+              <i class="mood__sq" [attr.data-mood]="m" aria-hidden="true"></i>
+              <span class="mood__value"><span class="mono">{{ m }}</span><small>/5</small></span>
+              <span class="mood__label">{{ 'jr.mood.' + m | t }}</span>
+            </div>
+            <a class="btn btn--secondary btn--sm mood__link" routerLink="/journal">{{ 'home.mood.open' | t }}</a>
+          } @else {
+            <div class="mood__pick" role="group" [attr.aria-label]="'home.mood.title' | t">
+              @for (l of moodLevels; track l) {
+                <button
+                  type="button"
+                  class="mood__btn"
+                  [disabled]="moodState() === 'saving'"
+                  [title]="'jr.mood.' + l | t"
+                  [attr.aria-label]="l + ' · ' + ('jr.mood.' + l | t)"
+                  (click)="setMood(l)"
+                >
+                  <i class="mood__sq" [attr.data-mood]="l" aria-hidden="true"></i>
+                  <span class="mono">{{ l }}</span>
+                </button>
+              }
+            </div>
+            <span class="mood__scale mono" aria-hidden="true"><span>{{ 'jr.mood.1' | t }}</span><span>{{ 'jr.mood.5' | t }}</span></span>
+          }
+        }
+      }
+    </section>
+
     <section class="card tasks">
       <div class="tasks__head">
         <h2 class="title-lg">{{ 'home.tasks' | t }}</h2>
