@@ -94,6 +94,14 @@
             </div>
             <a class="btn btn--primary btn--sm" routerLink="/settings" fragment="integrations">{{ 'jr.vault.link' | t }}</a>
           </div>
+        } @else if (state() === 'noWrite') {
+          <div class="notice" role="status">
+            <div>
+              <strong>{{ 'jr.noWrite.title' | t }}</strong>
+              <p class="text-sub">{{ 'jr.noWrite.text' | t }}</p>
+            </div>
+            <a class="btn btn--primary btn--sm" routerLink="/settings" fragment="integrations">{{ 'jr.vault.link' | t }}</a>
+          </div>
         } @else if (state() === 'loadError') {
           <div class="notice" role="alert">
             <p>{{ 'jr.loadError' | t }}</p>

@@ -33,7 +33,7 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
 import { ShellStateService } from '../../shared/app-shell/shell-state.service';
 import { TaskDto, TaskService } from '../tasks/task.service';
 import { FinanceService, FinanceSummary, formatAmount, formatWhole, isoDate as isoDay, monthKey } from '../finance/finance.service';
-import { JournalEntry, JournalService, isVaultNotConnected, normalizeEntry } from '../journal/journal.service';
+import { JournalEntry, JournalService, isNoWritePermission, isVaultNotConnected, normalizeEntry } from '../journal/journal.service';
 import { switchMap } from 'rxjs';
 
 interface ScheduleItem {
@@ -302,7 +302,7 @@ export class HomeComponent {
           this.todayEntry.set(normalizeEntry(e));
           this.moodState.set('ready');
         },
-        error: err => this.moodState.set(isVaultNotConnected(err) ? 'vault' : 'error')
+        error: err => this.moodState.set(isVaultNotConnected(err) || isNoWritePermission(err) ? 'vault' : 'error')
       });
   }
 

@@ -33,6 +33,7 @@ import {
   JournalService,
   JournalStats,
   JournalWrite,
+  isNoWritePermission,
   isVaultNotConnected,
   journalPath,
   normalizeEntry
@@ -42,7 +43,7 @@ const AUTOSAVE_MS = 1000;
 const RECENT_DAYS = 180;
 const LEVELS = [1, 2, 3, 4, 5] as const;
 
-type SaveState = 'loading' | 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict' | 'vault' | 'loadError';
+type SaveState = 'loading' | 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict' | 'vault' | 'noWrite' | 'loadError';
 
 interface Draft {
   mood: number | null;
@@ -156,7 +157,7 @@ export class JournalComponent {
 
   // ---- derived ----------------------------------------------------------
   readonly isFuture = computed(() => this.selected() > this.today());
-  readonly locked = computed(() => this.isFuture() || this.state() === 'loading' || this.state() === 'vault' || this.state() === 'loadError');
+  readonly locked = computed(() => this.isFuture() || this.state() === 'loading' || this.state() === 'vault' || this.state() === 'noWrite' || this.state() === 'loadError');
 
   readonly dateHeading = computed(() => {
     this.i18n.lang();
@@ -456,6 +457,7 @@ export class JournalComponent {
         if (this.selected() !== date) return;
         const c = asConflict(err);
         if (isVaultNotConnected(err)) this.state.set('vault');
+        else if (isNoWritePermission(err)) this.state.set('noWrite');
         else if (c) {
           this.conflictRev = c.remoteRev || null;
           this.state.set('conflict');

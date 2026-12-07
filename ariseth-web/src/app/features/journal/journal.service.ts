@@ -79,6 +79,11 @@ export function isVaultNotConnected(err: unknown): boolean {
   return (e?.status === 409 || e?.status === 412) && e?.error?.error === 'vault_not_connected';
 }
 
+/** 403 from the backend: the Dropbox connection has no write scope (connected before editing existed). */
+export function isNoWritePermission(err: unknown): boolean {
+  return (err as { status?: number } | null)?.status === 403;
+}
+
 /** Normalises a server entry (arrays may be missing on an empty entry). */
 export function normalizeEntry(e: JournalEntry): JournalEntry {
   return {
