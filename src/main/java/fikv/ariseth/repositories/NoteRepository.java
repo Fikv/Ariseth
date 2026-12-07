@@ -81,6 +81,17 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 			@Param("to") String to
 	);
 
+	/** full notes (with body) whose path starts with :prefixLower, case-insensitive */
+	@Query("select n from Note n where n.user.id = :userId and lower(substring(n.path, 1, :len)) = :prefixLower order by n.path")
+	List<Note> findFullUnder(
+			@Param("userId") Long userId,
+			@Param("prefixLower") String prefixLower,
+			@Param("len") int len
+	);
+
+	@Query("select n from Note n where n.user.id = :userId and lower(n.path) = :pathLower")
+	List<Note> findFullByPathLower(@Param("userId") Long userId, @Param("pathLower") String pathLower);
+
 	@Modifying
 	@Query("delete from Note n where n.user.id = :userId")
 	int deleteAllByUserId(@Param("userId") Long userId);
