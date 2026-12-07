@@ -7,10 +7,12 @@ p, dl, dd { margin: 0; }
   grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.2fr) minmax(250px, 0.8fr);
   grid-template-areas:
     'now schedule fin'
+    'tasks tasks mood'
     'tasks tasks habit';
   gap: 24px;
 }
 .fin { grid-area: fin; }
+.mood { grid-area: mood; }
 .now { grid-area: now; }
 .focus { grid-area: focus; }
 .schedule { grid-area: schedule; }
@@ -98,13 +100,14 @@ p, dl, dd { margin: 0; }
     grid-template-areas:
       'now schedule'
       'fin habit'
+      'mood habit'
       'tasks tasks';
   }
 }
 @media (max-width: 719.98px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'now' 'schedule' 'fin' 'habit' 'tasks';
+    grid-template-areas: 'now' 'schedule' 'fin' 'mood' 'habit' 'tasks';
     gap: 16px;
   }
   .tasks { overflow-x: auto; }
@@ -217,3 +220,43 @@ a.btn { text-decoration: none; }
 .fin__cat-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fin__swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; }
 .fin__msg { font-size: 13px; }
+
+/* "How was your day?" journal card: same flat surface as the finance card */
+.mood {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+.mood .fin__head h2 { font-weight: 500; letter-spacing: 1.2px; }
+.mood__pick {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--well);
+}
+.mood__btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  height: 56px; padding: 0; min-width: 0;
+  border: 0; border-left: 1px solid var(--line); background: transparent;
+  color: var(--sub); font: inherit; font-size: 11px; cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.mood__btn:first-child { border-left: 0; }
+.mood__btn:hover:not(:disabled) { background: var(--raised); color: var(--text); }
+.mood__btn:disabled { cursor: default; opacity: 0.6; }
+.mood__btn:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+.mood__scale { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 0.6px; color: var(--muted); }
+/* mood shade: neutral grey scale, opaque mix of text into surface */
+.mood__sq { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 3px; }
+.mood__sq[data-mood='1'] { background: color-mix(in srgb, var(--text) 20%, var(--raised)); }
+.mood__sq[data-mood='2'] { background: color-mix(in srgb, var(--text) 38%, var(--raised)); }
+.mood__sq[data-mood='3'] { background: color-mix(in srgb, var(--text) 56%, var(--raised)); }
+.mood__sq[data-mood='4'] { background: color-mix(in srgb, var(--text) 76%, var(--raised)); }
+.mood__sq[data-mood='5'] { background: var(--text); }
+.mood__set { display: flex; align-items: center; gap: 12px; }
+.mood__set .mood__sq { width: 22px; height: 22px; border-radius: 5px; }
+.mood__value { display: flex; align-items: baseline; gap: 2px; font-size: 30px; letter-spacing: -0.8px; line-height: 1; }
+.mood__value small { font-size: 13px; color: var(--sub); letter-spacing: 0; }
+.mood__label { font-size: 14px; color: var(--sub); }
+.mood__link { align-self: flex-start; margin-top: auto; }
+.mood__msg { font-size: 13px; }
