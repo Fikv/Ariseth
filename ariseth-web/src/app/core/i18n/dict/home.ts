@@ -38,7 +38,12 @@ export const homeDict: DictPair = {
     'home.fin.over': 'over by {amount} zł',
     'home.fin.open': 'Open finance',
     'home.fin.empty': 'Nothing spent yet.',
-    'home.fin.error': 'Finance unavailable.'
+    'home.fin.error': 'Finance unavailable.',
+    'home.mood.title': 'How was your day?',
+    'home.mood.open': 'Open journal',
+    'home.mood.error': 'Journal unavailable.',
+    'home.mood.vault': 'The journal saves to your Obsidian vault. Connect Dropbox first.',
+    'home.mood.connect': 'Connect'
   },
   pl: {
     'home.crumb': 'Start',
@@ -77,6 +82,11 @@ export const homeDict: DictPair = {
     'home.fin.over': 'ponad o {amount} zł',
     'home.fin.open': 'Otwórz finanse',
     'home.fin.empty': 'Jeszcze nic nie wydano.',
-    'home.fin.error': 'Finanse niedostępne.'
+    'home.fin.error': 'Finanse niedostępne.',
+    'home.mood.title': 'Jak minął dzień?',
+    'home.mood.open': 'Otwórz dziennik',
+    'home.mood.error': 'Dziennik niedostępny.',
+    'home.mood.vault': 'Dziennik zapisuje się w Obsidianie. Najpierw połącz Dropbox.',
+    'home.mood.connect': 'Połącz'
   }
 };

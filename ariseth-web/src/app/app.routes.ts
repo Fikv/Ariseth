@@ -11,6 +11,7 @@ import { SettingsComponent } from './features/settings/settings.component';
 import { ComingSoonComponent } from './features/coming-soon/coming-soon.component';
 import { NotesComponent, notesCanDeactivate } from './features/notes/notes.component';
 import { FinanceComponent } from './features/finance/finance.component';
+import { JournalComponent } from './features/journal/journal.component';
 
 export const routes: Routes = [
   {
@@ -31,7 +32,7 @@ export const routes: Routes = [
       { path: 'finance', component: FinanceComponent, title: 'Finance · Ariseth' },
       { path: 'notes', component: NotesComponent, canDeactivate: [notesCanDeactivate], title: 'Notes · Ariseth' },
       { path: 'goals', component: ComingSoonComponent, data: { titleKey: 'nav.goals' }, title: 'Goals · Ariseth' },
-      { path: 'journal', component: ComingSoonComponent, data: { titleKey: 'nav.journal' }, title: 'Journal · Ariseth' },
+      { path: 'journal', component: JournalComponent, title: 'Journal · Ariseth' },
       { path: 'support', component: ComingSoonComponent, data: { titleKey: 'nav.support' }, title: 'Support · Ariseth' },
       { path: 'dashboard', redirectTo: 'home', pathMatch: 'full' },
       { path: 'okabber', redirectTo: 'planner', pathMatch: 'full' },
