@@ -1,0 +1,363 @@
+<app-page-header
+  [crumb]="'jr.crumb' | t"
+  [title]="'jr.title' | t"
+  [searchPlaceholder]="'jr.search' | t"
+  [hasNotifications]="false"
+  (searchChange)="search.set($event)"
+>
+  <button type="button" class="btn btn--primary btn--lg" (click)="goToday()">
+    <span>{{ 'jr.today' | t }}</span>
+  </button>
+</app-page-header>
+
+<div class="page-body">
+  <div class="jr">
+    <!-- ================= left: calendar + stats ================= -->
+    <aside class="jr-left">
+      <section class="jcard cal" aria-labelledby="jr-cal-title">
+        <div class="cal__head">
+          <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'jr.prevMonth' | t" [title]="'jr.prevMonth' | t" (click)="shiftMonth(-1)">
+            <svg lucideChevronLeft size="16" strokeWidth="1.8"></svg>
+          </button>
+          <h2 id="jr-cal-title" class="cal__title" aria-live="polite">{{ monthLabel() }}</h2>
+          <button type="button" class="btn btn--ghost btn--icon btn--sm" [attr.aria-label]="'jr.nextMonth' | t" [title]="'jr.nextMonth' | t" [disabled]="!canNextMonth()" (click)="shiftMonth(1)">
+            <svg lucideChevronRight size="16" strokeWidth="1.8"></svg>
+          </button>
+        </div>
+        <div class="cal__grid" role="grid">
+          @for (k of weekKeys; track k) {
+            <span class="cal__dow mono-label" aria-hidden="true">{{ k | t }}</span>
+          }
+          @for (c of calendar(); track c.date) {
+            <button
+              type="button"
+              class="cal__day"
+              [class.is-out]="!c.inMonth"
+              [class.is-today]="c.isToday"
+              [class.is-selected]="c.date === selected()"
+              [disabled]="c.future"
+              [attr.aria-pressed]="c.date === selected()"
+              [attr.aria-label]="c.date + (c.mood ? ' · ' + moodLabel(c.mood) : '')"
+              (click)="select(c.date)"
+            >
+              <span class="cal__num">{{ c.day }}</span>
+              <i class="sq sq--sm" [attr.data-mood]="c.mood ?? (c.hasEntry ? 0 : null)" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        <div class="cal__legend" aria-hidden="true">
+          <span class="mono-label">1</span>
+          @for (l of levels; track l) {
+            <i class="sq sq--sm" [attr.data-mood]="l"></i>
+          }
+          <span class="mono-label">5</span>
+        </div>
+      </section>
+
+      <section class="jcard stat">
+        <div class="stat__main">
+          <span class="mono-label">{{ 'jr.streak' | t }}</span>
+          <p class="stat__value"><span class="mono">{{ stats()?.streak ?? 0 }}</span><small>{{ 'jr.daysUnit' | t }}</small></p>
+        </div>
+        <dl class="stat__list">
+          <div><dt class="mono-label">{{ 'jr.longest' | t }}</dt><dd class="mono">{{ stats()?.longestStreak ?? 0 }}</dd></div>
+          <div><dt class="mono-label">{{ 'jr.total' | t }}</dt><dd class="mono">{{ stats()?.total ?? 0 }}</dd></div>
+        </dl>
+      </section>
+    </aside>
+
+    <!-- ================= centre: entry ================= -->
+    <main class="jr-main">
+      <section class="jcard entry">
+        <header class="entry__head">
+          <div>
+            <span class="mono-label">{{ yearLabel() }}</span>
+            <h2 class="entry__date">{{ dateHeading() }}</h2>
+          </div>
+          <div class="entry__status" aria-live="polite">
+            <span class="mono entry__state" [class.is-error]="state() === 'error'">{{ statusText() }}</span>
+            @if (state() === 'error') {
+              <button type="button" class="btn btn--secondary btn--sm" (click)="saveNow()">{{ 'jr.retry' | t }}</button>
+            }
+          </div>
+        </header>
+
+        @if (isFuture()) {
+          <p class="entry__note text-muted">{{ 'jr.future' | t }}</p>
+        }
+
+        @if (state() === 'vault') {
+          <div class="notice" role="status">
+            <div>
+              <strong>{{ 'jr.vault.title' | t }}</strong>
+              <p class="text-sub">{{ 'jr.vault.text' | t }}</p>
+            </div>
+            <a class="btn btn--primary btn--sm" routerLink="/settings" fragment="integrations">{{ 'jr.vault.link' | t }}</a>
+          </div>
+        } @else if (state() === 'loadError') {
+          <div class="notice" role="alert">
+            <p>{{ 'jr.loadError' | t }}</p>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="retryLoad()">{{ 'jr.retry' | t }}</button>
+          </div>
+        }
+
+        @if (state() === 'conflict') {
+          <div class="notice" role="alert">
+            <p class="notice__row"><svg lucideTriangleAlert size="16" strokeWidth="2"></svg>{{ 'jr.conflict' | t }}</p>
+            <div class="notice__actions">
+              <button type="button" class="btn btn--secondary btn--sm" (click)="conflictReload()">{{ 'jr.conflict.reload' | t }}</button>
+              <button type="button" class="btn btn--primary btn--sm" (click)="conflictOverwrite()">{{ 'jr.conflict.overwrite' | t }}</button>
+            </div>
+          </div>
+        }
+
+        <div class="entry__scales" [class.is-locked]="locked()">
+          <div class="scale">
+            <span class="mono-label scale__label">{{ 'jr.mood' | t }}</span>
+            <div class="seg" role="radiogroup" [attr.aria-label]="'jr.mood' | t">
+              @for (l of levels; track l) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="seg__btn"
+                  [class.is-on]="draft().mood === l"
+                  [attr.aria-checked]="draft().mood === l"
+                  [title]="'jr.mood.' + l | t"
+                  [disabled]="locked()"
+                  (click)="setMood(l)"
+                >
+                  <i class="sq" [attr.data-mood]="l" aria-hidden="true"></i>
+                  <span class="mono">{{ l }}</span>
+                </button>
+              }
+            </div>
+            <span class="scale__hint text-sub">{{ draft().mood ? ('jr.mood.' + draft().mood | t) : '—' }}</span>
+          </div>
+          <div class="scale">
+            <span class="mono-label scale__label">{{ 'jr.energy' | t }}</span>
+            <div class="seg" role="radiogroup" [attr.aria-label]="'jr.energy' | t">
+              @for (l of levels; track l) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="seg__btn"
+                  [class.is-on]="draft().energy === l"
+                  [attr.aria-checked]="draft().energy === l"
+                  [title]="'jr.energy.' + l | t"
+                  [disabled]="locked()"
+                  (click)="setEnergy(l)"
+                >
+                  <i class="bars" aria-hidden="true">
+                    @for (b of levels; track b) {
+                      <i [class.is-filled]="b <= l"></i>
+                    }
+                  </i>
+                  <span class="mono">{{ l }}</span>
+                </button>
+              }
+            </div>
+            <span class="scale__hint text-sub">{{ draft().energy ? ('jr.energy.' + draft().energy | t) : '—' }}</span>
+          </div>
+        </div>
+
+        <div class="entry__fields">
+          <div class="field">
+            <span class="mono-label">{{ 'jr.gratitude' | t }}</span>
+            <div class="grat">
+              @for (i of gratitudeSlots; track i) {
+                <label class="grat__row">
+                  <span class="mono grat__n">{{ i + 1 }}</span>
+                  <input
+                    class="input input--sm"
+                    type="text"
+                    maxlength="160"
+                    [placeholder]="'jr.gratitude.ph' | t: { n: i + 1 }"
+                    [value]="draft().gratitude[i]"
+                    [disabled]="locked()"
+                    [readOnly]="state() === 'conflict'"
+                    (input)="setGratitude(i, $any($event.target).value)"
+                  >
+                </label>
+              }
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="mono-label">{{ 'jr.tags' | t }}</span>
+            <div class="chips input" [class.is-disabled]="locked()" (click)="tagBox.focus()">
+              @for (tag of draft().tags; track tag) {
+                <span class="chip">
+                  <span>#{{ tag }}</span>
+                  <button type="button" class="chip__x" [attr.aria-label]="'jr.tags.remove' | t: { tag }" [disabled]="locked()" (click)="removeTag(tag); $event.stopPropagation()">
+                    <svg lucideX size="12" strokeWidth="2"></svg>
+                  </button>
+                </span>
+              }
+              <input
+                #tagBox
+                class="chips__input"
+                type="text"
+                [placeholder]="draft().tags.length ? '' : ('jr.tags.ph' | t)"
+                [attr.aria-label]="'jr.tags' | t"
+                [value]="tagInput()"
+                [disabled]="locked()"
+                (input)="tagInput.set($any($event.target).value)"
+                (keydown)="onTagKey($event)"
+                (blur)="addTag(tagInput())"
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="body">
+          <div class="body__bar">
+            <span class="mono-label">{{ 'jr.body' | t }}</span>
+            <div class="seg seg--sm" role="tablist">
+              <button type="button" role="tab" class="seg__btn" [class.is-on]="view() === 'write'" [attr.aria-selected]="view() === 'write'" (click)="view.set('write')">
+                <svg lucidePencil size="13" strokeWidth="2"></svg><span>{{ 'jr.write' | t }}</span>
+              </button>
+              <button type="button" role="tab" class="seg__btn" [class.is-on]="view() === 'preview'" [attr.aria-selected]="view() === 'preview'" (click)="view.set('preview')">
+                <svg lucideEye size="13" strokeWidth="2"></svg><span>{{ 'jr.preview' | t }}</span>
+              </button>
+            </div>
+          </div>
+          @if (view() === 'write') {
+            <textarea
+              class="body__area scroll-y"
+              spellcheck="true"
+              [attr.aria-label]="'jr.body' | t"
+              [placeholder]="'jr.body.ph' | t"
+              [value]="draft().body"
+              [disabled]="locked()"
+              [readOnly]="state() === 'conflict'"
+              (input)="setBody($event)"
+            ></textarea>
+          } @else {
+            <div class="body__preview scroll-y">
+              @if (draft().body.trim()) {
+                <app-note-reader [note]="previewNote()" />
+              } @else {
+                <p class="text-muted">{{ 'jr.preview.empty' | t }}</p>
+              }
+            </div>
+          }
+          <div class="body__foot mono">
+            <span class="body__path" [title]="path()">{{ path() }}</span>
+            <span>{{ 'jr.words' | t: { n: wordCount() } }} · {{ 'jr.shortcut' | t }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="jcard ctx" aria-labelledby="jr-ctx-title">
+        <h2 id="jr-ctx-title" class="mono-label ctx__title">{{ 'jr.ctx.title' | t }}</h2>
+        <div class="ctx__cols">
+          <div class="ctx__col">
+            <h3 class="ctx__sub">{{ 'jr.ctx.tasks' | t }}</h3>
+            <ul class="ctx__list">
+              @for (t of dayTasks(); track t.id) {
+                <li [class.is-done]="t.done">
+                  <span class="ctx__check" [class.is-done]="t.done" aria-hidden="true"></span>
+                  <a class="ctx__name" routerLink="/tasks" [queryParams]="{ task: t.id }">{{ t.title }}</a>
+                  @if (t.time) { <span class="mono ctx__meta">{{ t.time }}</span> }
+                </li>
+              } @empty {
+                <li class="text-muted">{{ 'jr.ctx.noTasks' | t }}</li>
+              }
+            </ul>
+          </div>
+          <div class="ctx__col">
+            <h3 class="ctx__sub">
+              {{ 'jr.ctx.money' | t }}
+              @if (dayTx().length) { <span class="mono ctx__meta">{{ 'jr.ctx.spent' | t: { amount: fmt(daySpent()) } }}</span> }
+            </h3>
+            <ul class="ctx__list">
+              @for (tx of dayTx(); track tx.id) {
+                <li>
+                  <i class="swatch" [style.background]="tx.category?.color ?? 'var(--muted)'" aria-hidden="true"></i>
+                  <span class="ctx__name">{{ txLabel(tx) }}</span>
+                  <span class="mono ctx__amount">{{ tx.type === 'income' ? '+' : '−' }}{{ fmt(tx.amount) }} zł</span>
+                </li>
+              } @empty {
+                <li class="text-muted">{{ 'jr.ctx.noTx' | t }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= right: chart + recent ================= -->
+    <aside class="jr-side">
+      <section class="jcard chart" aria-labelledby="jr-chart-title">
+        <div class="chart__head">
+          <h2 id="jr-chart-title" class="mono-label">{{ 'jr.chart.title' | t }}</h2>
+          @if (moodAvg(); as avg) { <span class="mono chart__avg">ø {{ avg }}</span> }
+        </div>
+        @if (hasMoodData()) {
+          <div class="chart__plot">
+            @for (l of [5, 4, 3, 2, 1]; track l) {
+              <span class="chart__grid" [style.bottom.%]="(l / 5) * 100"></span>
+            }
+            <div class="chart__bars">
+              @for (p of moodSeries(); track p.date) {
+                <button
+                  type="button"
+                  class="chart__col"
+                  [class.is-today]="p.isToday"
+                  [class.is-selected]="p.date === selected()"
+                  [title]="shortDate(p.date) + (p.mood ? ' · ' + p.mood + '/5' : '')"
+                  [attr.aria-label]="shortDate(p.date) + (p.mood ? ' · ' + moodLabel(p.mood) : '')"
+                  (click)="select(p.date)"
+                >
+                  @if (p.mood) {
+                    <span class="chart__bar" [style.height.%]="(p.mood / 5) * 100"></span>
+                  } @else {
+                    <span class="chart__dot"></span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+          <div class="chart__x mono" aria-hidden="true">
+            <span>{{ moodSeries()[0] ? shortDate(moodSeries()[0].date) : '' }}</span>
+            <span>{{ 'jr.today' | t }}</span>
+          </div>
+        } @else {
+          <p class="text-muted chart__empty">{{ 'jr.chart.empty' | t }}</p>
+        }
+      </section>
+
+      <section class="jcard recent" aria-labelledby="jr-recent-title">
+        <h2 id="jr-recent-title" class="mono-label">{{ 'jr.recent' | t }}</h2>
+        <input
+          class="input input--sm"
+          type="search"
+          [placeholder]="'jr.search' | t"
+          [attr.aria-label]="'jr.search' | t"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        >
+        <ul class="recent__list scroll-y">
+          @for (it of filteredRecent(); track it.date) {
+            <li>
+              <button type="button" class="recent__item" [class.is-selected]="it.date === selected()" (click)="select(it.date)">
+                <i class="sq" [attr.data-mood]="it.mood ?? 0" aria-hidden="true"></i>
+                <span class="recent__text">
+                  <span class="recent__date">{{ shortDate(it.date) }}</span>
+                  <span class="recent__excerpt" [class.text-muted]="!it.excerpt">{{ it.excerpt || ('jr.recent.noText' | t) }}</span>
+                  @if (it.tags && it.tags.length) {
+                    <span class="recent__tags mono">
+                      @for (tag of it.tags; track tag) { <span>#{{ tag }}</span> }
+                    </span>
+                  }
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="text-muted recent__empty">{{ (search() ? 'jr.recent.noMatch' : 'jr.recent.empty') | t }}</li>
+          }
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>

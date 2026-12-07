@@ -32,7 +32,9 @@ import { CurrentUserService } from '../../shared/user/current-user.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ShellStateService } from '../../shared/app-shell/shell-state.service';
 import { TaskDto, TaskService } from '../tasks/task.service';
-import { FinanceService, FinanceSummary, formatAmount, formatWhole, monthKey } from '../finance/finance.service';
+import { FinanceService, FinanceSummary, formatAmount, formatWhole, isoDate as isoDay, monthKey } from '../finance/finance.service';
+import { JournalEntry, JournalService, isVaultNotConnected, normalizeEntry } from '../journal/journal.service';
+import { switchMap } from 'rxjs';
 
 interface ScheduleItem {
   id: number;
@@ -82,6 +84,12 @@ export class HomeComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly zone = inject(NgZone);
   private readonly finance = inject(FinanceService);
+  private readonly journal = inject(JournalService);
+
+  /** "How was your day?" card: today's journal entry (null until loaded). */
+  readonly moodLevels = [1, 2, 3, 4, 5] as const;
+  readonly todayEntry = signal<JournalEntry | null>(null);
+  readonly moodState = signal<'loading' | 'ready' | 'saving' | 'error' | 'vault'>('loading');
 
   /** "This month" finance card */
   readonly finSummary = signal<FinanceSummary | null>(null);
@@ -197,6 +205,7 @@ export class HomeComponent {
       this.startLiveClock();
       this.reload();
       this.loadFinance();
+      this.loadMood();
     });
   }
 
@@ -251,6 +260,49 @@ export class HomeComponent {
           this.finError.set(false);
         },
         error: () => this.finError.set(true)
+      });
+  }
+
+  private loadMood(): void {
+    this.journal
+      .get(isoDay(new Date()))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: e => {
+          this.todayEntry.set(normalizeEntry(e));
+          this.moodState.set('ready');
+        },
+        error: err => this.moodState.set(isVaultNotConnected(err) ? 'vault' : 'error')
+      });
+  }
+
+  /** One-click mood: re-reads today's entry first so body / rev are kept, then saves only the mood. */
+  setMood(mood: number): void {
+    if (this.moodState() === 'saving') return;
+    const date = isoDay(new Date());
+    this.moodState.set('saving');
+    this.journal
+      .get(date)
+      .pipe(
+        switchMap(raw => {
+          const e = normalizeEntry(raw);
+          return this.journal.save(date, {
+            mood,
+            energy: e.energy,
+            tags: e.tags,
+            gratitude: e.gratitude,
+            body: e.body,
+            baseRev: e.rev
+          });
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: e => {
+          this.todayEntry.set(normalizeEntry(e));
+          this.moodState.set('ready');
+        },
+        error: err => this.moodState.set(isVaultNotConnected(err) ? 'vault' : 'error')
       });
   }
 
