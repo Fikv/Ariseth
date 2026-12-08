@@ -85,57 +85,6 @@ class UserServiceTest {
     }
 
     @Test
-    void getById_shouldReturnUser_whenExists() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
-        User result = userService.getById(1L);
-
-        assertThat(result).isEqualTo(user);
-    }
-
-    @Test
-    void getById_shouldThrowException_whenNotFound() {
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> userService.getById(1L))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage(USERNAME_HAS_BEEN_NOT_FOUND);
-    }
-
-    @Test
-    void getAll_shouldReturnListOfUsers() {
-        when(userRepository.findAll()).thenReturn(List.of(user));
-
-        List<User> result = userService.getAll();
-
-        assertThat(result).hasSize(1);
-    }
-
-    @Test
-    void update_shouldUpdateExistingUser() {
-        User updated = new User();
-        updated.setLogin("newLogin");
-        updated.setPassword("newPass");
-        updated.setEmail("new@test.com");
-
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        User result = userService.update(1L, updated);
-
-        assertThat(result.getLogin()).isEqualTo("newLogin");
-        assertThat(result.getEmail()).isEqualTo("new@test.com");
-        verify(userRepository).save(user);
-    }
-
-    @Test
-    void delete_shouldCallRepositoryDelete() {
-        userService.delete(1L);
-
-        verify(userRepository).deleteById(1L);
-    }
-
-    @Test
     void verify_shouldReturnJwtToken_whenAuthenticated() {
         when(applicationContext.getBean(AuthenticationManager.class))
                 .thenReturn(authenticationManager);

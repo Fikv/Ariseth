@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -281,7 +280,6 @@ class TaskServiceExtraTest {
 	}
 
 	@Test
-	@Disabled("BUG: unknown status/priority makes TaskStatus/TaskPriority.fromApi throw IllegalArgumentException (HTTP 500) instead of a 400")
 	void updateWithInvalidStatusShouldBeBadRequest() {
 		storedTask();
 		assertThatThrownBy(() -> service.update(42L, new TaskRequestDTO(null, null, "bogus", null, null, null, null, null, null, null)))
@@ -289,7 +287,6 @@ class TaskServiceExtraTest {
 	}
 
 	@Test
-	@Disabled("BUG: unknown priority makes TaskPriority.fromApi throw IllegalArgumentException (HTTP 500) instead of a 400")
 	void createWithInvalidPriorityShouldBeBadRequest() {
 		when(dayPlannerRepository.findByUserAndPlanDate(any(), any())).thenReturn(Optional.of(plan(LocalDate.now())));
 		assertThatThrownBy(() -> service.create(new TaskRequestDTO("t", null, null, "urgent", null, null, null, null, null, null)))
@@ -297,7 +294,6 @@ class TaskServiceExtraTest {
 	}
 
 	@Test
-	@Disabled("BUG: update accepts endsAt before startsAt (and create too) without validation")
 	void endBeforeStartShouldBeRejected() {
 		storedTask();
 		LocalDateTime s = LocalDateTime.of(2026, 1, 1, 10, 0);

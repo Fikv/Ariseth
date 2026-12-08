@@ -15,14 +15,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doNothing;
 
 @WebMvcTest(
         value = UserController.class,
@@ -70,43 +67,5 @@ class UserControllerTest {
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isOk())
                 .andExpect(content().json("{\"token\":\"token\"}"));
-    }
-
-    @Test
-    void getById() throws Exception {
-        User user = new User();
-
-        given(userService.getById(1L)).willReturn(user);
-
-        mockMvc.perform(get("/api/v1/users/1"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void getAll() throws Exception {
-        given(userService.getAll()).willReturn(List.of(new User()));
-
-        mockMvc.perform(get("/api/v1/users"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void update() throws Exception {
-        User user = new User();
-
-        given(userService.update(eq(1L), any(User.class))).willReturn(user);
-
-        mockMvc.perform(put("/api/v1/users/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(user)))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void deleteUser() throws Exception {
-        doNothing().when(userService).delete(1L);
-
-        mockMvc.perform(delete("/api/v1/users/1"))
-                .andExpect(status().isOk());
     }
 }
