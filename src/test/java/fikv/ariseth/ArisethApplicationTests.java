@@ -1,13 +1,11 @@
 package fikv.ariseth;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest(properties = "spring.liquibase.enabled=false")
-// needs a real Postgres (DB_URL etc.); skipped in a plain `gradlew test` without one
-@EnabledIfEnvironmentVariable(named = "DB_URL", matches = ".+")
-class ArisethApplicationTests {
+import fikv.ariseth.it.AbstractIT;
+
+/** Boots the full context on a Testcontainers Postgres with the real Liquibase migrations. */
+class ArisethApplicationTests extends AbstractIT {
 
 	@Test
 	void contextLoads() {
