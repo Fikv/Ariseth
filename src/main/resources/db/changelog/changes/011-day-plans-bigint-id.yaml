@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 11
+      author: fikv
+      comment: align day_plans.id (and the tasks.day_plan_id FK) with the entity's Long id
+      changes:
+        - modifyDataType:
+            tableName: day_plans
+            columnName: id
+            newDataType: bigint
+        - modifyDataType:
+            tableName: tasks
+            columnName: day_plan_id
+            newDataType: bigint

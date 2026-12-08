@@ -5,11 +5,13 @@ import fikv.ariseth.dtos.UserRequestDTO;
 import fikv.ariseth.dtos.UserResponse;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 import fikv.ariseth.entities.User;
 import fikv.ariseth.services.UserService;
 
+/**
+ * Only registration and login are exposed. User entities are never serialized: the former
+ * list/get/update/delete endpoints were open to any authenticated user and leaked password hashes.
+ */
 @RestController
 @RequestMapping("api/v1/users")
 public class UserController {
@@ -29,25 +31,5 @@ public class UserController {
 	@PostMapping("/login")
 	public LoginResponse login(@RequestBody UserRequestDTO user) {
 		return userService.verify(user);
-	}
-
-	@GetMapping("/{id}")
-	public User getById(@PathVariable Long id) {
-		return userService.getById(id);
-	}
-
-	@GetMapping
-	public List<User> getAll() {
-		return userService.getAll();
-	}
-
-	@PutMapping("/{id}")
-	public User update(@PathVariable Long id, @RequestBody User user) {
-		return userService.update(id, user);
-	}
-
-	@DeleteMapping("/{id}")
-	public void delete(@PathVariable Long id) {
-		userService.delete(id);
 	}
 }

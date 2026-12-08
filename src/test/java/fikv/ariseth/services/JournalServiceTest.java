@@ -47,6 +47,8 @@ class JournalServiceTest {
 	@Mock private DropboxConnectionRepository connections;
 	@Mock private NoteEditService editService;
 	@Mock private CurrentUserService currentUserService;
+	// save() reads inside a TransactionTemplate; a mock manager just runs the callback
+	@Mock private org.springframework.transaction.PlatformTransactionManager txManager;
 
 	@InjectMocks private JournalService service;
 

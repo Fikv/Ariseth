@@ -52,7 +52,6 @@ class TasksIT extends AbstractIT {
 		putAs(u, "/api/v1/tasks/99999999", Map.of("title", "x")).andExpect(status().isNotFound());
 	}
 
-	@org.junit.jupiter.api.Disabled("BUG: unknown status/priority value -> IllegalArgumentException -> 500 instead of 400")
 	@Test
 	void invalidStatusAndPriorityAre400() throws Exception {
 		TestUser u = registerAndLogin();

@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 10
+      author: fikv
+      comment: >
+        logins must be unique (login lookup uses findByLogin). If existing rows share a login this
+        changeset fails on purpose; resolve the duplicates manually (rename or delete) and restart.
+      preConditions:
+        - onFail: HALT
+        - onFailMessage: "users.login has duplicate values - resolve them before applying uq_users_login"
+        - sqlCheck:
+            expectedResult: 0
+            sql: select count(*) from (select login from users group by login having count(*) > 1) d
+      changes:
+        - addUniqueConstraint:
+            tableName: users
+            columnNames: login
+            constraintName: uq_users_login
