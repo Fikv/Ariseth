@@ -13,7 +13,6 @@ export class AuthService {
   constructor(private http: HttpClient, private ls: LocalStorageService) {}
 
   onLogin(obj: any) : Observable<any> {
-    console.log("probuje")
     return this.http.post(environment.apiUrl + environment.auth.login, obj)
   }
 
