@@ -4,7 +4,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -259,11 +261,23 @@ public class DropboxSyncService {
 			return null;
 		}
 		String front = body.substring(3, end);
-		Matcher tags = Pattern.compile("(?m)^tags:\\s*\\[(.+)]\\s*$").matcher(front);
+		// [ \t]* rather than \s*: \s would swallow the newline and read a block list's "- a" as the value
+		Matcher tags = Pattern.compile("(?m)^tags:[ \t]*\\[(.+)][ \t]*$").matcher(front);
 		if (tags.find()) {
 			return trimTitle(tags.group(1).replace("\"", "").replace("'", ""));
 		}
-		Matcher tagLine = Pattern.compile("(?m)^tags:\\s*(.+)$").matcher(front);
+		Matcher block = Pattern.compile("(?m)^tags:[ \t]*\\R((?:[ \t]*-.*(?:\\R|$))+)").matcher(front);
+		if (block.find()) {
+			List<String> items = new ArrayList<>();
+			for (String line : block.group(1).split("\\R")) {
+				String item = line.trim().substring(1).trim().replace("\"", "").replace("'", "");
+				if (!item.isEmpty()) {
+					items.add(item);
+				}
+			}
+			return items.isEmpty() ? null : trimTitle(String.join(", ", items));
+		}
+		Matcher tagLine = Pattern.compile("(?m)^tags:[ \t]*(.+)$").matcher(front);
 		if (tagLine.find()) {
 			return trimTitle(tagLine.group(1));
 		}
