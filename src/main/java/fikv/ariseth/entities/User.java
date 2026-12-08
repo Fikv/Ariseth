@@ -9,6 +9,8 @@ import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotNull;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -29,6 +31,7 @@ public class User extends BaseEntity {
 	@Min(value = 6, message = VALUE_IS_TOO_SHORT)
 	@Max(value = 80, message = VALUE_IS_TOO_LONG)
 	@NotNull(message = VALUE_CANNOT_BE_NULL)
+	@JsonIgnore
 	@Column(name = "password", length = 80)
 	private String password;
 
@@ -90,9 +93,6 @@ public class User extends BaseEntity {
 		return "User{"
 			   + "login='"
 			   + login
-			   + '\''
-			   + ", password='"
-			   + password
 			   + '\''
 			   + ", email='"
 			   + email
