@@ -14,7 +14,9 @@ import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import fikv.ariseth.dtos.JournalEntryRequest;
@@ -43,17 +45,21 @@ public class JournalService {
 	private final DropboxConnectionRepository connections;
 	private final NoteEditService editService;
 	private final CurrentUserService currentUserService;
+	private final TransactionTemplate readTx;
 
 	public JournalService(
 			NoteRepository notes,
 			DropboxConnectionRepository connections,
 			NoteEditService editService,
-			CurrentUserService currentUserService
+			CurrentUserService currentUserService,
+			PlatformTransactionManager txManager
 	) {
 		this.notes = notes;
 		this.connections = connections;
 		this.editService = editService;
 		this.currentUserService = currentUserService;
+		this.readTx = new TransactionTemplate(txManager);
+		this.readTx.setReadOnly(true);
 	}
 
 	@Transactional(readOnly = true)
@@ -79,6 +85,9 @@ public class JournalService {
 		return note == null ? empty(date) : toResponse(date, note.getId(), note.getDropboxRev(), note.getBody());
 	}
 
+	private record Pending(String rootPath, Long existingId, String text) {
+	}
+
 	/** not transactional: Dropbox calls must not run inside a DB transaction */
 	public JournalEntryResponse save(LocalDate date, JournalEntryRequest req) {
 		User user = currentUserService.requireUser();
@@ -87,26 +96,28 @@ public class JournalService {
 		}
 		requireScale(req.mood(), "mood");
 		requireScale(req.energy(), "energy");
-		DropboxConnection conn = connections.findByUserId(user.getId()).orElse(null);
-		if (conn == null) {
-			throw new JournalVaultNotConnectedException();
-		}
-
-		Note existing = find(user, date);
-		String text;
-		if (existing == null) {
-			text = JournalFile.serialize(req.mood(), req.energy(), req.tags(), req.gratitude(), List.of(), req.body());
-		} else {
+		// DropboxConnection and Note have @Lob columns: Postgres only reads them inside a transaction
+		Pending pending = readTx.execute(s -> {
+			DropboxConnection conn = connections.findByUserId(user.getId()).orElse(null);
+			if (conn == null) {
+				throw new JournalVaultNotConnectedException();
+			}
+			Note existing = find(user, date);
+			if (existing == null) {
+				return new Pending(conn.getRootPath(), null,
+						JournalFile.serialize(req.mood(), req.energy(), req.tags(), req.gratitude(), List.of(), req.body()));
+			}
 			// keep unknown frontmatter keys of the current file
 			JournalFile.Parsed old = JournalFile.parse(existing.getBody());
-			text = JournalFile.serialize(req.mood(), req.energy(), req.tags(), req.gratitude(), old.extraLines(), req.body());
-		}
+			return new Pending(conn.getRootPath(), existing.getId(),
+					JournalFile.serialize(req.mood(), req.energy(), req.tags(), req.gratitude(), old.extraLines(), req.body()));
+		});
 
 		NoteDetailResponse saved;
-		if (existing == null) {
-			saved = editService.create(new NoteCreateRequest(folderPath(conn.getRootPath()), date.toString(), text));
+		if (pending.existingId() == null) {
+			saved = editService.create(new NoteCreateRequest(folderPath(pending.rootPath()), date.toString(), pending.text()));
 		} else {
-			saved = editService.update(existing.getId(), new NoteUpdateRequest(text, req.baseRev()));
+			saved = editService.update(pending.existingId(), new NoteUpdateRequest(pending.text(), req.baseRev()));
 		}
 		return toResponse(date, saved.id(), saved.dropboxRev(), saved.body());
 	}

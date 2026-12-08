@@ -130,9 +130,12 @@ class UserServiceImplTest {
 	}
 
 	@Test
-	void updateOfMissingUserFailsWithoutSaving() {
-		when(userRepository.findById(5L)).thenReturn(Optional.empty());
-		assertThatThrownBy(() -> service.update(5L, new User())).isInstanceOf(RuntimeException.class);
+	void createWithTakenLoginIsConflictAndSavesNothing() {
+		when(userRepository.existsByLogin("john")).thenReturn(true);
+
+		assertThatThrownBy(() -> service.create(new UserRequestDTO("john", "pw", "j@x.pl")))
+				.isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+						x -> assertThat(x.getStatusCode().value()).isEqualTo(409));
 		verify(userRepository, never()).save(any());
 	}
 }

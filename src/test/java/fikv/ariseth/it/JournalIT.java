@@ -9,7 +9,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -50,9 +49,6 @@ class JournalIT extends AbstractIT {
 	}
 
 	@Test
-	@Disabled("BUG: JournalService.save() calls connections.findByUserId outside a transaction; DropboxConnection has @Lob text columns, "
-			+ "so Postgres fails with 'Large Objects may not be used in auto-commit mode' -> 500 for every user with a connected vault. "
-			+ "JournalVaultIT covers the happy path with hikari auto-commit=false as a workaround.")
 	void saveWithConnectedVaultWorksWithDefaultConfig() throws Exception {
 		TestUser u = registerAndLogin();
 		connectVault(u, "/Vault");

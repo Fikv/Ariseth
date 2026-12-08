@@ -73,7 +73,6 @@ class DropboxSyncServiceHelpersTest {
 	}
 
 	@Test
-	@org.junit.jupiter.api.Disabled("BUG: block-style YAML tags ('tags:' followed by '- a' lines) are parsed as '- a' because \\s* in the tags regex swallows the newline; expected 'a, b'")
 	void blockStyleTagsShouldBeJoined() {
 		assertThat(DropboxSyncService.deriveTags("---\ntags:\n  - a\n  - b\n---\n")).isEqualTo("a, b");
 	}
