@@ -3,6 +3,9 @@ package fikv.ariseth.controllers;
 import fikv.ariseth.dtos.LoginResponse;
 import fikv.ariseth.dtos.UserRequestDTO;
 import fikv.ariseth.dtos.UserResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 
 import fikv.ariseth.entities.User;
@@ -17,13 +20,20 @@ import fikv.ariseth.services.UserService;
 public class UserController {
 
 	private final UserService userService;
+	private final boolean registrationEnabled;
 
-	public UserController(UserService userService) {
+	public UserController(UserService userService,
+			@Value("${ariseth.registration.enabled:false}") boolean registrationEnabled) {
 		this.userService = userService;
+		this.registrationEnabled = registrationEnabled;
 	}
 
 	@PostMapping("/register")
 	public UserResponse register(@RequestBody UserRequestDTO user) {
+		if (!registrationEnabled) {
+			// personal instance: accounts are created only while REGISTRATION_ENABLED=true
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Registration is disabled");
+		}
 		User created = userService.create(user);
 		return new UserResponse(created.getId(), created.getLogin(), created.getEmail());
 	}

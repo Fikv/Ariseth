@@ -23,6 +23,7 @@ import static org.mockito.BDDMockito.given;
 
 @WebMvcTest(
         value = UserController.class,
+        properties = "ariseth.registration.enabled=true",
         excludeAutoConfiguration = {
                 SecurityAutoConfiguration.class,
                 SecurityFilterAutoConfiguration.class
