@@ -5,7 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class AuthIT extends AbstractIT {
@@ -74,7 +73,6 @@ class AuthIT extends AbstractIT {
 	}
 
 	@Test
-	@Disabled("BUG: registering an existing login returns 200 and creates a 2nd user (no unique constraint/check); findByLogin then breaks login for both")
 	void duplicateLoginIsRejected() throws Exception {
 		TestUser u = registerAndLogin();
 		int sc = register(u.login(), PASSWORD, unique("other") + "@example.com").andReturn().getResponse().getStatus();
@@ -82,7 +80,6 @@ class AuthIT extends AbstractIT {
 	}
 
 	@Test
-	@Disabled("BUG: GET /api/v1/users/{id} and /users are open to any authenticated user and return the User entity incl. password hash")
 	void usersEndpointsDoNotLeakOtherUsers() throws Exception {
 		TestUser a = registerAndLogin();
 		TestUser b = registerAndLogin();
@@ -91,7 +88,6 @@ class AuthIT extends AbstractIT {
 	}
 
 	@Test
-	@Disabled("BUG: PUT/DELETE /api/v1/users/{id} let any authenticated user modify or delete another user")
 	void userCannotDeleteAnotherUser() throws Exception {
 		TestUser a = registerAndLogin();
 		TestUser b = registerAndLogin();

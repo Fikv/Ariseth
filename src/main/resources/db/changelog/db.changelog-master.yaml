@@ -17,3 +17,7 @@ databaseChangeLog:
       file: db/changelog/changes/008-dropbox-granted-scope.yaml
   - include:
       file: db/changelog/changes/009-finance.yaml
+  - include:
+      file: db/changelog/changes/010-users-unique-login.yaml
+  - include:
+      file: db/changelog/changes/011-day-plans-bigint-id.yaml

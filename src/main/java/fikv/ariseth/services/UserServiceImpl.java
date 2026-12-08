@@ -1,7 +1,5 @@
 package fikv.ariseth.services;
 
-import java.util.List;
-
 import fikv.ariseth.dtos.LoginResponse;
 import fikv.ariseth.dtos.UserResponse;
 import fikv.ariseth.mappers.UserMapper;
@@ -15,7 +13,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import fikv.ariseth.entities.User;
@@ -43,40 +43,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
 	@Override
 	public User create(UserRequestDTO user) {
+		if (user.login() != null && userRepository.existsByLogin(user.login())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Login is already taken");
+		}
 		UserRequestDTO userAfterEncoding = new UserRequestDTO(user.login(),
 				bCrypt.encode(user.password()), user.email());
 
 		return userRepository.save(userMapper.toEntity(userAfterEncoding));
-	}
-
-	@Override
-	@Transactional
-	public User getById(Long id) {
-		return userRepository.findById(id)
-							 .orElseThrow(() -> new RuntimeException(USERNAME_HAS_BEEN_NOT_FOUND));
-	}
-
-	@Override
-	@Transactional(readOnly = true)
-	public List<User> getAll() {
-		return userRepository.findAll();
-	}
-
-	@Override
-	public User update(Long id, User user) {
-		User existing = getById(id);
-
-		existing.setLogin(user.getLogin());
-		existing.setPassword(user.getPassword());
-		existing.setEmail(user.getEmail());
-		existing.setCreatedTimestamp(user.getCreatedTimestamp());
-
-		return userRepository.save(existing);
-	}
-
-	@Override
-	public void delete(Long id) {
-		userRepository.deleteById(id);
 	}
 
 	@Override
