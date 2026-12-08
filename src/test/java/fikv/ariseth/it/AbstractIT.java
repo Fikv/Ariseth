@@ -42,7 +42,8 @@ import fikv.ariseth.services.DropboxApiClient;
  */
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
-		"spring.liquibase.enabled=true"
+		"spring.liquibase.enabled=true",
+		"ariseth.registration.enabled=true"
 })
 @AutoConfigureMockMvc
 public abstract class AbstractIT {
