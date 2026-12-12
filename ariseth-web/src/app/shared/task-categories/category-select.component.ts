@@ -10,22 +10,22 @@ import {
   signal
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { LucideCheck, LucideChevronDown, LucideDynamicIcon } from '@lucide/angular';
+import { LucideCheck, LucideChevronDown } from '@lucide/angular';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { categoryIcon } from './category-icons';
+import { CategoryMarkComponent } from './category-mark.component';
 import { TaskCategoriesService } from './task-categories.service';
 
 /** Category picker (value: category id or null). Works with ngModel and reactive forms. */
 @Component({
   selector: 'app-category-select',
   standalone: true,
-  imports: [LucideDynamicIcon, LucideCheck, LucideChevronDown, TPipe],
+  imports: [CategoryMarkComponent, LucideCheck, LucideChevronDown, TPipe],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => CategorySelectComponent), multi: true }],
   template: `
     <button type="button" class="input sel" [disabled]="disabled()" [attr.aria-expanded]="open()"
       aria-haspopup="listbox" (click)="toggle()" (keydown.escape)="open.set(false)">
       @if (current(); as c) {
-        <span class="sel__sw" [style.--cat]="c.color"><svg [lucideIcon]="icon(c.icon)" size="13" strokeWidth="2"></svg></span>
+        <app-category-mark [category]="c" [size]="20" />
         <span class="sel__txt">{{ c.name }}</span>
       } @else {
         <span class="sel__sw sel__sw--none"></span>
@@ -41,7 +41,7 @@ import { TaskCategoriesService } from './task-categories.service';
         </button>
         @for (c of categories(); track c.id) {
           <button type="button" role="option" class="menu__opt" [attr.aria-selected]="value() === c.id" (click)="pick(c.id)">
-            <span class="sel__sw" [style.--cat]="c.color"><svg [lucideIcon]="icon(c.icon)" size="13" strokeWidth="2"></svg></span>
+            <app-category-mark [category]="c" [size]="20" />
             <span class="sel__txt">{{ c.name }}</span>
             @if (value() === c.id) { <svg lucideCheck size="14" strokeWidth="2.2"></svg> }
           </button>
@@ -53,10 +53,7 @@ import { TaskCategoriesService } from './task-categories.service';
     :host { position: relative; display: block; min-width: 0; }
     .sel { display: flex; align-items: center; gap: 9px; text-align: left; cursor: pointer; font: inherit; font-size: 14px; }
     .sel:disabled { opacity: .5; cursor: default; }
-    .sel__sw {
-      flex: none; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center;
-      color: var(--cat); background: color-mix(in srgb, var(--cat) 18%, transparent);
-    }
+    .sel__sw { flex: none; width: 20px; height: 20px; border-radius: 3px; }
     .sel__sw--none { border: 1px dashed var(--line-2); background: transparent; }
     .sel__txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sel__txt--muted { color: var(--muted); }
@@ -91,9 +88,6 @@ export class CategorySelectComponent implements ControlValueAccessor {
     this.svc.ensureLoaded();
   }
 
-  icon(name: string) {
-    return categoryIcon(name);
-  }
 
   toggle(): void {
     this.open.update(o => !o);

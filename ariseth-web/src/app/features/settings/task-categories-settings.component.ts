@@ -5,22 +5,22 @@ import { forkJoin } from 'rxjs';
 import {
   LucideArrowDown,
   LucideArrowUp,
-  LucideDynamicIcon,
   LucidePalette,
   LucidePlus,
   LucideTrash2
 } from '@lucide/angular';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { CATEGORY_ICON_NAMES, categoryIcon } from '../../shared/task-categories/category-icons';
+import { categoryGlyph, glyphToStore } from '../../shared/task-categories/category-glyph';
+import { CategoryMarkComponent } from '../../shared/task-categories/category-mark.component';
 import { CATEGORY_PALETTE, TaskCategory } from '../../shared/task-categories/task-category.model';
 import { TaskCategoriesService } from '../../shared/task-categories/task-categories.service';
 
-/** Settings card "Kategorie zadań": add, rename, colour, icon, reorder, delete. */
+/** Settings card "Kategorie zadań": add, rename, colour, glyph, reorder, delete. */
 @Component({
   selector: 'app-task-categories-settings',
   standalone: true,
-  imports: [LucideArrowDown, LucideArrowUp, LucideDynamicIcon, LucidePalette, LucidePlus, LucideTrash2, TPipe],
+  imports: [CategoryMarkComponent, LucideArrowDown, LucideArrowUp, LucidePalette, LucidePlus, LucideTrash2, TPipe],
   template: `
     <section class="card card--pad tc" id="categories" aria-labelledby="tc-title">
       <div>
@@ -34,7 +34,7 @@ import { TaskCategoriesService } from '../../shared/task-categories/task-categor
             <div class="tc__main">
               <button type="button" class="tc__sw" [attr.aria-label]="'settings.cat.style' | t" [attr.aria-expanded]="openId() === c.id"
                 (click)="toggleStyle(c.id)">
-                <svg [lucideIcon]="icon(c.icon)" size="16" strokeWidth="2"></svg>
+                <app-category-mark [category]="c" [size]="28" />
               </button>
               @if (renamingId() === c.id) {
                 <input #nameInput class="input tc__name-input" [value]="c.name" maxlength="40" [attr.aria-label]="'settings.cat.name' | t"
@@ -70,12 +70,13 @@ import { TaskCategoriesService } from '../../shared/task-categories/task-categor
                     <input type="color" [value]="c.color" (change)="save(c, { color: colorValue($event) })" [attr.aria-label]="'settings.cat.custom' | t" />
                   </label>
                 </div>
-                <div class="tc__icons" role="radiogroup" [attr.aria-label]="'settings.cat.icon' | t">
-                  @for (name of iconNames; track name) {
-                    <button type="button" class="tc__icon" role="radio" [attr.aria-checked]="c.icon === name" [class.is-on]="c.icon === name"
-                      [attr.title]="name" (click)="save(c, { icon: name })"><svg [lucideIcon]="icon(name)" size="16" strokeWidth="1.9"></svg></button>
-                  }
-                </div>
+                <label class="tc__glyph">
+                  <span class="setting__label">{{ 'settings.cat.icon' | t }}</span>
+                  <input #glyphInput class="input tc__glyph-input mono" maxlength="2" [value]="glyphValue(c)" [placeholder]="glyphOf({ name: c.name, icon: '' })"
+                    [attr.aria-label]="'settings.cat.icon' | t"
+                    (keydown.enter)="saveGlyph(c, glyphInput.value)" (blur)="saveGlyph(c, glyphInput.value)" />
+                  <small class="text-muted">{{ 'settings.cat.iconHint' | t }}</small>
+                </label>
               </div>
             }
           </li>
@@ -99,9 +100,9 @@ import { TaskCategoriesService } from '../../shared/task-categories/task-categor
     .tc__row { display: flex; flex-direction: column; gap: 10px; padding: 8px 10px; border-radius: 12px; }
     .tc__main { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .tc__sw {
-      flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 9px; cursor: pointer;
-      color: var(--cat); background: color-mix(in srgb, var(--cat) 18%, transparent);
+      flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 3px; cursor: pointer; background: none;
     }
+    .tc__sw:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
     .tc__name {
       flex: 1; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px;
       text-align: left; cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -119,17 +120,13 @@ import { TaskCategoriesService } from '../../shared/task-categories/task-categor
     .tc__confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--sub); }
     .tc__confirm span { flex: 1; min-width: 180px; }
     .tc__style { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 4px 42px; }
-    .tc__palette, .tc__icons { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tc__palette { display: flex; flex-wrap: wrap; gap: 6px; }
     .tc__color { width: 24px; height: 24px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
     .tc__color.is-on { border-color: var(--text); }
     .tc__custom { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; border: 1px dashed var(--line-2); cursor: pointer; }
     .tc__custom input { position: absolute; inset: -6px; width: 36px; height: 36px; border: 0; padding: 0; cursor: pointer; opacity: .9; }
-    .tc__icon {
-      width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 9px;
-      background: transparent; color: var(--sub); cursor: pointer;
-    }
-    .tc__icon:hover { background: var(--hover); color: var(--text); }
-    .tc__icon.is-on { border-color: var(--cat); color: var(--cat); background: color-mix(in srgb, var(--cat) 14%, transparent); }
+    .tc__glyph { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tc__glyph-input { width: 56px; text-align: center; text-transform: uppercase; font-size: 14px; }
     .tc__add { display: flex; gap: 10px; }
     .tc__add .input { flex: 1; min-width: 0; font: inherit; font-size: 14px; }
     .tc__add .btn { gap: 6px; flex: none; }
@@ -143,7 +140,6 @@ export class TaskCategoriesSettingsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly palette = CATEGORY_PALETTE;
-  readonly iconNames = CATEGORY_ICON_NAMES;
   readonly openId = signal<number | null>(null);
   readonly renamingId = signal<number | null>(null);
   readonly confirmId = signal<number | null>(null);
@@ -154,8 +150,20 @@ export class TaskCategoriesSettingsComponent {
     this.svc.refresh();
   }
 
-  icon(name: string) {
-    return categoryIcon(name);
+  glyphOf(c: { name: string; icon: string }): string {
+    return categoryGlyph(c);
+  }
+
+  /** current custom glyph (1–2 chars) or empty when it's derived from the name / a legacy icon name */
+  glyphValue(c: TaskCategory): string {
+    const v = (c.icon ?? '').trim();
+    return v.length <= 2 ? categoryGlyph(c).slice(0, v.length) : '';
+  }
+
+  saveGlyph(c: TaskCategory, raw: string): void {
+    const next = glyphToStore(raw);
+    const current = (c.icon ?? '').length <= 2 ? (c.icon ?? '') : '';
+    if (next !== current) this.save(c, { icon: next });
   }
 
   sameColor(a: string, b: string): boolean {
@@ -175,7 +183,7 @@ export class TaskCategoriesSettingsComponent {
     if (!name) return;
     const used = new Set(this.svc.categories().map(c => c.color.toLowerCase()));
     const color = this.palette.find(c => !used.has(c.toLowerCase())) ?? this.palette[0];
-    this.svc.create({ name, color, icon: 'tag' }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.svc.create({ name, color, icon: '' }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: created => {
         this.error.set(null);
         this.openId.set(created.id);
