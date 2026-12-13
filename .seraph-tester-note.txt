@@ -1,0 +1,1 @@
+ACCIDENTAL PROBE FILE — safe to delete. Created while Tester subagent diagnosed Write/Shell permissions. No product change intended.
