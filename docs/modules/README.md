@@ -14,7 +14,7 @@ This page walks through the whole path and ends with a step-by-step end-to-end c
 | [security-model.md](security-model.md) | Trust boundaries: no JWT for modules, capability checks, localhost only, UI tickets, header allowlists |
 | [lifecycle.md](lifecycle.md) | Discover, validate, spawn, health, restart with backoff, shutdown, all runtime settings |
 | [versioning.md](versioning.md) | Ariseth version, compat-range grammar, proto evolution rules |
-| [frontend.md](frontend.md) | Native Federation remotes, slot contracts, `@ariseth/ui`, `@ariseth/sdk`, icon allowlist, badges |
+| [frontend.md](frontend.md) | Native Federation remotes, slot contracts, `@ariseth/ui`, `@ariseth/sdk`, icon allowlist, badges. *Delivered with the frontend module host; until that lands, this link and the UI half of the example are pending.* |
 | Protos | `src/main/proto/ariseth/module/v1/module_service.proto`, `core_service.proto` |
 | Example | `examples/hello-module/` (backend, remote, manifest, `build.sh`) |
 
@@ -90,7 +90,7 @@ Requirements: Java 21, Node 18.13+ or 20 with npm, and `zip` (or `python3`).
 
 The script:
 
-1. Builds `@ariseth/ui` and `@ariseth/sdk` into `ariseth-web/dist` if they are missing (`npm ci` + `ng build ariseth-ui` / `ng build ariseth-sdk` in `ariseth-web`).
+1. Builds `@ariseth/ui` and `@ariseth/sdk` into `ariseth-web/dist` if they are missing, or always with `--rebuild-libs` (use it after pulling a newer host) (`npm ci` + `ng build ariseth-ui` / `ng build ariseth-sdk` in `ariseth-web`).
 2. Runs the backend tests and builds the fat jar with the root wrapper: `sh ./gradlew -p examples/hello-module/server test shadowJar`.
 3. Installs and builds the remote in `examples/hello-module/ui` (`npm install`, `npm run build`). It stops if the remote's Native Federation version differs from the host's.
 4. Assembles the package and the zip:
@@ -178,13 +178,16 @@ ARISETH_MODULES_DIR=/abs/path/to/repo/examples/hello-module/dist    # dist/hello
 
 Restart the backend (`make run`, or `sh ./gradlew bootRun`). Start the frontend (`make web-start`, or `npm run serve:ssr:ariseth-web` after a build).
 
-**Docker.** Copy the package into the host modules dir and recreate the app container:
+**Docker.** Point the host modules dir at the build output (git-ignored, so the jar and license can't be committed by accident) and recreate the app container:
 
 ```sh
-mkdir -p modules && rm -rf modules/hello && cp -R examples/hello-module/dist/hello modules/hello
-# in .env: ARISETH_LICENSE_PUBLIC_KEY=…  (and ARISETH_MODULES_HOST_DIR=… if not ./modules)
+# in .env:
+#   ARISETH_LICENSE_PUBLIC_KEY=…
+#   ARISETH_MODULES_HOST_DIR=./examples/hello-module/dist      (dist/hello is the package)
 docker compose up -d --force-recreate app
 ```
+
+If you use a separate modules folder instead, keep it **outside the repository**. The repo root `.gitignore` ignores neither `modules/` nor `*.lic`.
 
 Expected in the backend log: `[module hello] [hello] ModuleService listening on 127.0.0.1:<port> id=hello`. There is no `Module rejected` line for hello. `GET /api/modules` (signed in) returns one entry with `"id":"hello"`.
 
@@ -215,7 +218,7 @@ Issue a license that has already expired, over the existing one, then restart:
 ```sh
 sh ./gradlew modulesDevLicense -Pcustomer=Dev -Pfeatures=hello -Pexpires=2020-01-01 \
     -Pout="$PWD/examples/hello-module/dist/hello/license.lic"
-# Docker: copy it to modules/hello/license.lic as well, then: docker compose up -d --force-recreate app
+# Docker: docker compose up -d --force-recreate app
 ```
 
 Restart the backend and reload the frontend. Expected:
@@ -250,3 +253,5 @@ ARISETH_MODULE_PORT=50071 java -jar examples/hello-module/server/build/libs/hell
 | module never becomes active, then FAILED | the backend did not answer `Health` with `SERVING` in time, or it crashed. See `[module hello]` log lines. |
 | page or card shows the module error panel | `remoteEntry.json` or a chunk failed to load (CORS origin, ticket expired, version mismatch of shared libraries). Retry fetches a fresh ticket. |
 | gateway `503` | the module is restarting ([lifecycle.md](lifecycle.md)) |
+| remote fails with a shared-version or singleton error after pulling a newer host | `ariseth-web/dist` holds libraries from an older host checkout. Run `build.sh --rebuild-libs`. |
+| `build.sh`: `ariseth-web/package.json does not pin @angular-architects/native-federation` | the frontend module host is not in your checkout. Only `--jar-only` works without it. |

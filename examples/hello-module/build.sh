@@ -13,6 +13,8 @@
 #   sh examples/hello-module/build.sh            # package + zip
 #   sh examples/hello-module/build.sh -l         # ... plus dist/hello/license.lic
 #   sh examples/hello-module/build.sh --jar-only # backend tests + jar only (no npm needed)
+#   sh examples/hello-module/build.sh --rebuild-libs  # rebuild @ariseth/ui + sdk even if present
+#                                                      (do this after pulling a newer host)
 #
 # License settings for -l (environment variables):
 #   HELLO_LICENSE_CUSTOMER     default: Dev
@@ -37,9 +39,11 @@ JAR="$SERVER/build/libs/hello-module.jar"
 
 ISSUE_LICENSE=0
 JAR_ONLY=0
+REBUILD_LIBS=0
 for arg in "$@"; do
 	case "$arg" in
 		-l | --license) ISSUE_LICENSE=1 ;;
+		--rebuild-libs) REBUILD_LIBS=1 ;;
 		--jar-only) JAR_ONLY=1 ;;
 		-h | --help)
 			sed -n '2,28p' "$0"
@@ -74,7 +78,9 @@ pkg_version() {
 check_federation_version() {
 	host=$(pkg_version "$WEB/package.json" '@angular-architects\/native-federation')
 	remote=$(pkg_version "$UI/package.json" '@angular-architects\/native-federation')
-	if [ -n "$host" ] && [ "$host" != "$remote" ]; then
+	[ -n "$host" ] ||
+		die "ariseth-web/package.json does not pin @angular-architects/native-federation (frontend module host not merged/built?)"
+	if [ "$host" != "$remote" ]; then
 		die "@angular-architects/native-federation is $host in ariseth-web but $remote in ui/package.json; pin the same version"
 	fi
 }
@@ -82,8 +88,9 @@ check_federation_version() {
 build_libs_if_needed() {
 	ui_pkg="$WEB/dist/ariseth-ui/package.json"
 	sdk_pkg="$WEB/dist/ariseth-sdk/package.json"
-	if [ -f "$ui_pkg" ] && [ -f "$sdk_pkg" ]; then
-		echo ">> using @ariseth/ui and @ariseth/sdk from ariseth-web/dist"
+	if [ "$REBUILD_LIBS" -eq 0 ] && [ -f "$ui_pkg" ] && [ -f "$sdk_pkg" ]; then
+		echo ">> using existing @ariseth/ui $(pkg_version "$ui_pkg" version) and @ariseth/sdk $(pkg_version "$sdk_pkg" version) from ariseth-web/dist"
+		echo "   (built from an older host checkout? re-run with --rebuild-libs)"
 		return
 	fi
 	echo ">> building @ariseth/ui and @ariseth/sdk into ariseth-web/dist"
