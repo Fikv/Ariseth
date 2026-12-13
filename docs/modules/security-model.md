@@ -1,6 +1,6 @@
 # Security model
 
-> Initial version. It states the design. The static checks (manifest, license, compat, discovery) are implemented in `fikv.ariseth.modules.*`. The runtime parts (process supervision, gateway, UI serving, CoreService) are built on top of them and must follow this document.
+> Design and implementation. Static checks live in `fikv.ariseth.modules.discovery`, `license`, `compat` and `manifest`. Runtime enforcement lives in `fikv.ariseth.modules.runtime`, `gateway`, `web`, `core`, plus `JWTService` / `ModuleTicketService` and `CorsConfig`.
 
 ## Trust boundaries
 
@@ -42,6 +42,55 @@ Process isolation, localhost binding and capability checks are the only sandbox.
 9. **Secrets in logs.** License contents, module tokens and call tokens are never logged. Rejection lines contain only the package path or id and the reason.
 
 10. **Dev keys.** The dev keypair lives in git-ignored `.dev-keys/`. No private key is ever committed. Production signing keys stay with the vendor; Ariseth stores only the public key.
+
+## Implementation reference
+
+This section matches the running code. Use it when auditing or extending the host.
+
+### Module UI tickets
+
+| Item | Detail |
+|---|---|
+| Issuer | `JWTService.generateModuleTicket` / `ModuleTicketService`, on authenticated `GET /api/modules` |
+| Algorithm | Same HMAC key as session JWT (`ariseth.jwt.secret`) |
+| Claims | `purpose=module_ui`, `sub=<login>`, `mod=<module id>`, `exp` = min(session JWT expiry, ~10 h cap) |
+| Accepted on | `GET /modules/{id}/ui/t/{ticket}/**` only (`ModuleUiController`) |
+| Rejected on | Every `/api/**` route: `JwtFilter` uses `extractSessionUserName`, which throws if `purpose` is present |
+| Validation | Signature, expiry, `purpose`, `mod` equals path `{id}`; module must be ACTIVE and licensed (`ModuleHandle.isServable`) |
+| HTTP codes | Missing ticket 401; bad signature/expiry 401; wrong `mod` 403; inactive/unlicensed module 404 |
+
+**Leakage mitigations.** The ticket sits in the URL because federation `fetch` / dynamic `import()` cannot send `Authorization`. Mitigations in the host:
+
+- `Referrer-Policy: no-referrer` on every UI response so the ticket is not sent as a Referer to third parties.
+- `Cache-Control: private, no-cache` so shared caches do not store ticketed URLs.
+- Tickets inherit the user's session expiry; they are not revocable individually before expiry.
+- Tickets are useless on `/api/**` even if copied into an `Authorization` header.
+
+### Gateway call tokens
+
+For each gateway request, `CallTokens` mints a random opaque string, stores `(moduleId, userId)` in memory, puts it in `UserContext.call_token`, and removes it after the `Handle` RPC finishes plus `ariseth.modules.gateway.call-token-grace` (default 5 s). `CoreAuthInterceptor` requires `x-ariseth-call-token` on user-scoped Core RPCs and rejects tokens issued for another module or after removal.
+
+### Header allowlists
+
+Gateway **request** headers forwarded to the module (case-insensitive): `Content-Type`, `Content-Language`, `Accept`, `Accept-Language`, `If-None-Match`, `If-Match`, `If-Modified-Since`, `If-Unmodified-Since`. Never forwarded: `Authorization`, `Cookie`, hop-by-hop headers, and anything not on the list.
+
+Gateway **response** headers relayed to the browser: `Content-Type`, `Content-Disposition`, `Cache-Control`, `ETag`, `Last-Modified`, `Location`. Custom `X-*` headers from modules are **not** relayed (differs from the aspirational note in rpc.md; the host uses this fixed list).
+
+User context headers read only by the host: `X-Ariseth-Locale` (`pl` or `en`, default `pl`), `X-Ariseth-Timezone` (valid `ZoneId`, default JVM zone). They are not forwarded as raw headers; values appear in `UserContext`.
+
+### Localhost and Docker
+
+- Module backends bind `127.0.0.1` only; the supervisor dials `127.0.0.1` for Health/Handle.
+- `CoreService` listens on `127.0.0.1:ariseth.modules.core-port` (default ephemeral).
+- `docker-compose` mounts the host modules dir at `/opt/ariseth/modules` read-only and does **not** publish module ports. The runtime image is JRE 21; child modules are spawned with the same `java` as the host process (`Dockerfile`).
+
+### CORS
+
+Allowed origins come from `ariseth.cors.allowed-origins` / `ARISETH_CORS_ORIGINS` (default `http://localhost:4200` and `http://localhost:4000`). Credentials stay disabled. CORS applies to `/modules/**` responses including errors, so federation loads from the SPA origin succeed.
+
+### Optional hardening: same-origin reverse proxy
+
+The ticket-in-path design is sufficient when the SPA and API share one origin (typical dev: Angular on `:4200`, API on `:8080` with CORS). In production you may additionally put Ariseth and the SPA behind one origin (reverse proxy) so module UI URLs never cross origins. That does not remove tickets; it reduces exposure of API and UI on different hostnames. No proxy configuration ships with this repo.
 
 ## Out of scope
 
