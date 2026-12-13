@@ -4,8 +4,10 @@ import {
   ElementRef,
   HostListener,
   computed,
+  effect,
   inject,
-  signal
+  signal,
+  untracked
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {
@@ -36,26 +38,59 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { ThemeService } from '../../core/theme/theme.service';
 import { ShellStateService } from '../app-shell/shell-state.service';
 import { CurrentUserService } from '../user/current-user.service';
+import { ModuleRegistryService } from '../../core/modules/module-registry.service';
+import { resolveModuleIcon } from '../../core/modules/module-icons';
+import { ActiveModule, LocalizedText, ModuleNavLink } from '../../core/modules/module.types';
 
 interface NavLink {
   kind: 'link';
+  /** i18n key for core entries; unique `m:<moduleId>:...` key for module entries. */
   key: string;
   icon: LucideIconInput;
   link: string;
   fragment?: string;
-  badge?: 'tasks';
+  /** `'tasks'` (shell task badge) or a module badge `<moduleId>:<badgeKey>`. */
+  badge?: string;
   trackActive?: boolean;
+  /** Module entries carry their own pl/en label instead of an i18n key. */
+  label?: LocalizedText;
 }
 
 interface NavGroup {
   kind: 'group';
-  id: 'planner' | 'settings';
+  /** `planner` / `settings` for core groups, `m:<moduleId>:<key>` for module groups. */
+  id: string;
   key: string;
   icon: LucideIconInput;
   children: NavLink[];
+  label?: LocalizedText;
 }
 
 type NavEntry = NavLink | NavGroup;
+
+function moduleNavEntries(module: ActiveModule): NavEntry[] {
+  const toLink = (l: ModuleNavLink, prefix: string): NavLink => ({
+    kind: 'link',
+    key: `${prefix}:${l.key}`,
+    icon: resolveModuleIcon(l.icon),
+    link: l.route,
+    label: l.label,
+    ...(l.badge ? { badge: `${module.id}:${l.badge}` } : {})
+  });
+  const base = `m:${module.id}`;
+  return module.nav.map((e): NavEntry =>
+    e.type === 'group'
+      ? {
+          kind: 'group',
+          id: `${base}:${e.key}`,
+          key: `${base}:${e.key}`,
+          icon: resolveModuleIcon(e.icon),
+          label: e.label,
+          children: e.children.map(c => toLink(c, `${base}:${e.key}`))
+        }
+      : toLink(e, base)
+  );
+}
 
 @Component({
   selector: 'app-sidebar',
@@ -89,7 +124,8 @@ export class SidebarComponent {
   readonly menuOpen = signal(false);
   readonly tip = signal<string | null>(null);
   readonly tipTop = signal(0);
-  private readonly expanded = signal<Record<'planner' | 'settings', boolean>>({
+  readonly modules = inject(ModuleRegistryService);
+  private readonly expanded = signal<Record<string, boolean>>({
     planner: false,
     settings: false
   });
@@ -130,6 +166,22 @@ export class SidebarComponent {
     }
   ];
 
+  /** Module nav entries from the registry, after the core entries (core order and markup unchanged). */
+  readonly moduleEntries = computed<NavEntry[]>(() => this.modules.modules().flatMap(moduleNavEntries));
+
+  readonly allEntries = computed<NavEntry[]>(() => [...this.entries, ...this.moduleEntries()]);
+
+  private readonly moduleLabels = computed(() => {
+    const labels = new Map<string, LocalizedText>();
+    for (const entry of this.moduleEntries()) {
+      if (entry.label) labels.set(entry.key, entry.label);
+      if (entry.kind === 'group') {
+        for (const child of entry.children) if (child.label) labels.set(child.key, child.label);
+      }
+    }
+    return labels;
+  });
+
   readonly url = signal(this.router.url);
 
   constructor() {
@@ -143,6 +195,11 @@ export class SidebarComponent {
         this.syncExpandedFromRoute();
       });
     this.syncExpandedFromRoute();
+    // Module entries arrive after the first render: expand a module group if the current URL is inside it.
+    effect(() => {
+      this.moduleEntries();
+      untracked(() => this.syncExpandedFromRoute());
+    }, { allowSignalWrites: true });
   }
 
   readonly plannerPending = computed(() => {
@@ -150,12 +207,23 @@ export class SidebarComponent {
     return n !== null && n > 0 && !this.isExpanded('planner');
   });
 
-  isExpanded(id: 'planner' | 'settings'): boolean {
-    return this.expanded()[id];
+  isExpanded(id: string): boolean {
+    return this.expanded()[id] === true;
   }
 
-  toggleGroup(id: 'planner' | 'settings'): void {
+  toggleGroup(id: string): void {
     this.expanded.update(s => ({ ...s, [id]: !s[id] }));
+  }
+
+  /** Visible label: module pl/en text for the current language, else the i18n key. Switches live. */
+  labelOf(entry: NavLink | NavGroup): string {
+    return entry.label ? this.modules.label(entry.label) : this.i18n.t(entry.key);
+  }
+
+  badgeOf(link: NavLink): number | null {
+    if (!link.badge) return null;
+    if (link.badge === 'tasks') return this.shell.taskBadge();
+    return this.modules.badges()[link.badge] ?? null;
   }
 
   isGroupActive(group: NavGroup): boolean {
@@ -190,7 +258,9 @@ export class SidebarComponent {
 
   tipLabel(): string {
     const key = this.tip();
-    return key ? this.i18n.t(key) : '';
+    if (!key) return '';
+    const label = this.moduleLabels().get(key);
+    return label ? this.modules.label(label) : this.i18n.t(key);
   }
 
   toggleMenu(): void {
@@ -213,6 +283,7 @@ export class SidebarComponent {
   logout(): void {
     this.menuOpen.set(false);
     this.auth.logout();
+    this.modules.clear();
     this.currentUser.refresh();
     this.router.navigate(['/login']);
   }
@@ -220,13 +291,13 @@ export class SidebarComponent {
   private syncExpandedFromRoute(): void {
     const path = this.url().split('?')[0].split('#')[0];
     const next = { ...this.expanded() };
-    for (const entry of this.entries) {
+    for (const entry of this.allEntries()) {
       if (entry.kind !== 'group') continue;
       if (entry.children.some(c => path === c.link || path.startsWith(c.link + '/'))) {
         next[entry.id] = true;
       }
     }
-    if (path === '/settings' || path.startsWith('/settings/')) next.settings = true;
+    if (path === '/settings' || path.startsWith('/settings/')) next['settings'] = true;
     this.expanded.set(next);
   }
 }

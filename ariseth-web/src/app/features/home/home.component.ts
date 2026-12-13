@@ -28,6 +28,7 @@ import {
 } from '@lucide/angular';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { ModuleSlotComponent } from '../../core/modules/module-slot.component';
 import { CurrentUserService } from '../../shared/user/current-user.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ShellStateService } from '../../shared/app-shell/shell-state.service';
@@ -59,6 +60,7 @@ interface TaskRow {
   selector: 'app-home',
   standalone: true,
   imports: [
+    ModuleSlotComponent,
     PageHeaderComponent,
     LucidePlus,
     LucideBell,

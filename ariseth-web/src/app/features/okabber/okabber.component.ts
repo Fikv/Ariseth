@@ -35,6 +35,8 @@ import {
 } from '@lucide/angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { ModuleSlotComponent } from '../../core/modules/module-slot.component';
+import { ArisethHostService } from '../../core/modules/ariseth-host.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TaskService, TaskWrite } from '../tasks/task.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
@@ -100,6 +102,7 @@ const WORKDAY_END_HOUR = 20;
   selector: 'app-okabber',
   standalone: true,
   imports: [
+    ModuleSlotComponent,
     PageHeaderComponent,
     ToggleSwitchComponent,
     ReactiveFormsModule,
@@ -359,6 +362,14 @@ export class OkabberComponent {
       this.categories.ensureLoaded();
       this.reload();
     }
+
+    // Shell-wide selected date for module widgets (@ariseth/sdk ArisethContext.selectedDate).
+    const arisethHost = inject(ArisethHostService);
+    effect(() => {
+      const day = this.anchorKey();
+      untracked(() => arisethHost.setSelectedDate(day));
+    }, { allowSignalWrites: true });
+    this.destroyRef.onDestroy(() => arisethHost.setSelectedDate(null));
 
     // Note-count dots for the union of the mini calendar and the main view.
     let lastRange = '';

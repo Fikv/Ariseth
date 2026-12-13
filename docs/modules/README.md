@@ -14,7 +14,7 @@ This page walks through the whole path and ends with a step-by-step end-to-end c
 | [security-model.md](security-model.md) | Trust boundaries: no JWT for modules, capability checks, localhost only, UI tickets, header allowlists |
 | [lifecycle.md](lifecycle.md) | Discover, validate, spawn, health, restart with backoff, shutdown, all runtime settings |
 | [versioning.md](versioning.md) | Ariseth version, compat-range grammar, proto evolution rules |
-| [frontend.md](frontend.md) | Native Federation remotes, slot contracts, `@ariseth/ui`, `@ariseth/sdk`, icon allowlist, badges. *Delivered with the frontend module host; until that lands, this link and the UI half of the example are pending.* |
+| [frontend.md](frontend.md) | Native Federation remotes, slot contracts, `@ariseth/ui`, `@ariseth/sdk`, icon allowlist, badges. *Host, libraries and specs are in place; Native Federation install/bootstrap is still pending (see its last section).* |
 | Protos | `src/main/proto/ariseth/module/v1/module_service.proto`, `core_service.proto` |
 | Example | `examples/hello-module/` (backend, remote, manifest, `build.sh`) |
 

@@ -13,7 +13,7 @@
     <span class="rail__divider" aria-hidden="true"></span>
 
     <nav class="rail__nav" [attr.aria-label]="'nav.primary' | t">
-      @for (entry of entries; track entry.key) {
+      @for (entry of allEntries(); track entry.key) {
         @if (entry.kind === 'link') {
           <a
             class="rail__btn"
@@ -21,11 +21,14 @@
             [routerLink]="entry.link"
             routerLinkActive="is-active"
             ariaCurrentWhenActive="page"
-            [attr.aria-label]="entry.key | t"
+            [attr.aria-label]="labelOf(entry)"
             (mouseenter)="showTip(entry.key, $event)"
             (mouseleave)="hideTip()"
           >
             <svg [lucideIcon]="entry.icon" size="22" strokeWidth="1.7"></svg>
+            @if (badgeOf(entry) !== null) {
+              <span class="rail__badge">{{ badgeOf(entry) }}</span>
+            }
           </a>
         } @else {
           <div class="rail__group" [class.is-open]="isExpanded(entry.id)">
@@ -34,7 +37,7 @@
               class="rail__btn"
               [class.is-active]="isGroupActive(entry) || isExpanded(entry.id)"
               [attr.aria-expanded]="isExpanded(entry.id)"
-              [attr.aria-label]="entry.key | t"
+              [attr.aria-label]="labelOf(entry)"
               (click)="toggleGroup(entry.id)"
               (mouseenter)="showTip(entry.key, $event)"
               (mouseleave)="hideTip()"
@@ -61,7 +64,7 @@
                       [style.--i]="i"
                       [routerLink]="child.link"
                       [fragment]="child.fragment"
-                      [attr.aria-label]="child.key | t"
+                      [attr.aria-label]="labelOf(child)"
                       (mouseenter)="showTip(child.key, $event)"
                       (mouseleave)="hideTip()"
                     >
@@ -75,13 +78,13 @@
                       [routerLink]="child.link"
                       routerLinkActive="is-active"
                       ariaCurrentWhenActive="page"
-                      [attr.aria-label]="child.key | t"
+                      [attr.aria-label]="labelOf(child)"
                       (mouseenter)="showTip(child.key, $event)"
                       (mouseleave)="hideTip()"
                     >
                       <svg [lucideIcon]="child.icon" size="18" strokeWidth="1.7"></svg>
-                      @if (child.badge === 'tasks' && shell.taskBadge() !== null) {
-                        <span class="rail__badge">{{ shell.taskBadge() }}</span>
+                      @if (badgeOf(child) !== null) {
+                        <span class="rail__badge">{{ badgeOf(child) }}</span>
                       }
                     </a>
                   }

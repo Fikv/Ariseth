@@ -8,6 +8,7 @@ import { financeDict } from './dict/finance';
 import { habitsDict } from './dict/habits';
 import { homeDict } from './dict/home';
 import { journalDict } from './dict/journal';
+import { modulesDict } from './dict/modules';
 import { notesDict } from './dict/notes';
 import { plannerDict } from './dict/planner';
 import { settingsDict } from './dict/settings';
@@ -19,7 +20,7 @@ import { TPipe } from './t.pipe';
 const FILES: Record<string, DictPair> = {
   common: commonDict, shell: shellDict, home: homeDict, tasks: tasksDict, habits: habitsDict,
   planner: plannerDict, auth: authDict, settings: settingsDict, dial: dialDict, notes: notesDict,
-  finance: financeDict, journal: journalDict
+  finance: financeDict, journal: journalDict, modules: modulesDict
 };
 
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
