@@ -71,3 +71,9 @@ pnpm-debug.log*
 /.env
 .env
 backups/
+
+# Module dev keys / licenses tooling: never commit private keys
+.dev-keys/
+private.pem
+*-private.pem
+*.key
