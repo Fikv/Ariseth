@@ -1,0 +1,100 @@
+// Ariseth module contract, v1: the service every module backend implements.
+// Docs: docs/modules/rpc.md. Versioning policy: docs/modules/versioning.md.
+//
+// The module backend is a child process started by Ariseth with `java -jar <jar>`.
+// It MUST serve this service on 127.0.0.1:$ARISETH_MODULE_PORT (plaintext gRPC).
+// Environment given to the child:
+//   ARISETH_MODULE_ID     the module id from module.yaml
+//   ARISETH_MODULE_PORT   the localhost port the module must listen on
+//   ARISETH_CORE_ADDR     host:port of Ariseth's CoreService (always 127.0.0.1)
+//   ARISETH_MODULE_TOKEN  per-module secret; send as metadata 'x-ariseth-module-token'
+//                         on every CoreService call
+syntax = "proto3";
+
+package ariseth.module.v1;
+
+option java_multiple_files = true;
+option java_package = "fikv.ariseth.modules.proto.v1";
+option java_outer_classname = "ModuleServiceProto";
+
+// The signed-in user on whose behalf a request is made. Modules never get the JWT.
+message UserContext {
+  int64 user_id = 1;
+  // BCP 47 language tag of the UI, e.g. "pl" or "en".
+  string locale = 2;
+  // IANA time zone, e.g. "Europe/Warsaw".
+  string timezone = 3;
+  // Opaque, short-lived token bound to this user and this request. Pass it back as
+  // metadata 'x-ariseth-call-token' on user-scoped CoreService calls made while
+  // serving the request. Never log or persist it.
+  string call_token = 4;
+}
+
+message Header {
+  string name = 1;
+  string value = 2;
+}
+
+message DescribeRequest {}
+
+message DescribeResponse {
+  // Must equal module.yaml id.
+  string id = 1;
+  // Must equal module.yaml version.
+  string version = 2;
+  // Capabilities the backend intends to use (informational; the grant comes from module.yaml).
+  repeated string capabilities = 3;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  enum ServingStatus {
+    UNKNOWN = 0;
+    SERVING = 1;
+    NOT_SERVING = 2;
+  }
+  ServingStatus status = 1;
+}
+
+// One HTTP request received by Ariseth on /api/modules/{id}/** and forwarded to the module.
+message HandleRequest {
+  // HTTP method, upper case: GET, POST, PUT, PATCH, DELETE, ...
+  string method = 1;
+  // Sub-path after /api/modules/{id}, always starting with "/" (e.g. "/greetings/1").
+  string path = 2;
+  // Raw query string without the leading "?" (may be empty).
+  string query = 3;
+  // Request headers after filtering: Authorization, Cookie and hop-by-hop headers are removed.
+  repeated Header headers = 4;
+  bytes body = 5;
+  UserContext user = 6;
+}
+
+message HandleResponse {
+  // HTTP status code to return to the browser.
+  int32 status = 1;
+  repeated Header headers = 2;
+  bytes body = 3;
+}
+
+message SubscribeRequest {
+  UserContext user = 1;
+  string topic = 2;
+}
+
+message ModuleEvent {
+  string topic = 1;
+  bytes payload = 2;
+}
+
+service ModuleService {
+  // Identity check after spawn.
+  rpc Describe(DescribeRequest) returns (DescribeResponse);
+  // Liveness/readiness; the module becomes active once this returns SERVING.
+  rpc Health(HealthRequest) returns (HealthResponse);
+  // Handles one gateway HTTP request.
+  rpc Handle(HandleRequest) returns (HandleResponse);
+  // Optional server stream of events for a user; UNIMPLEMENTED is acceptable.
+  rpc Subscribe(SubscribeRequest) returns (stream ModuleEvent);
+}
