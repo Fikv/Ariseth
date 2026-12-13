@@ -76,23 +76,21 @@ npm run test:ci            # runs the app specs and both library specs
 
 Inside the app the libraries resolve from source through `tsconfig.json` `paths`.
 
-## Pending wiring (needs npm)
+## Native Federation host wiring
 
-These steps could not be done in the session that wrote the host, because `npm` was not permitted there:
+`ariseth-web` is a Native Federation **dynamic host**. It uses `@angular-architects/native-federation` 17.1.8, which matches Angular 17.3.
 
-1. **Install the dev dependencies**, pinned, and commit the regenerated `package-lock.json`:
-   ```sh
-   npm i -E @angular-architects/native-federation@17.1.8 es-module-shims@1.10.0
-   npm i -D ng-packagr@^17.3.0
-   ```
-2. **Native Federation dynamic host:**
-   - Move `src/main.ts` to `src/bootstrap.ts`.
-   - Make `main.ts` run `initFederation({}).then(() => import('./bootstrap'))`. There is no static manifest: remotes come from `/api/modules`.
-   - Add `federation.config.mjs`, which shares `@angular/core`, `@angular/common`, `@angular/router`, `@ariseth/ui` and `@ariseth/sdk` as strict singletons.
-   - Switch the build to the NF builder while keeping SSR, prerender and Karma.
-3. **Bind the real loader** in `app.config.ts`:
-   ```ts
-   import { loadRemoteModule } from '@angular-architects/native-federation';
-   { provide: REMOTE_LOADER, useValue: { load: (remoteEntry, exposed) => loadRemoteModule({ remoteEntry, exposedModule: exposed }) } }
-   ```
-4. **CI:** add `npx ng build ariseth-sdk` and `npx ng build ariseth-ui` before `npm run test:ci`.
+- `src/main.ts` runs `initFederation('assets/federation.manifest.json')` and then imports `src/bootstrap.ts`. The manifest is `{}` because remotes come from `GET /api/modules`, not from the manifest.
+- `src/main.server.ts` (SSR and prerender) bootstraps directly and never loads remotes. `ModuleRegistryService` loads nothing on the server, so slots and module pages render empty there.
+- `federation.config.js` shares these as strict singletons:
+  - `@angular/core`, `@angular/common` and `@angular/router`
+  - platform-browser, forms, animations, rxjs and tslib
+  - `@ariseth/ui` and `@ariseth/sdk`, through `sharedMappings`
+
+  The list is explicit rather than `shareAll()` because the host also depends on node-only (express) and app-only (mermaid and others) packages.
+- In `angular.json`, `build` and `serve` use the NF builder. It wraps the original targets, now named `esbuild` (application builder with SSR and prerender) and `serve-original`. `test` is unchanged.
+- `REMOTE_LOADER` defaults to `FederationRemoteLoader`, which calls `loadRemoteModule({ remoteEntry, exposedModule })` (`src/app/core/modules/remote-loader.ts`).
+- CI builds `ariseth-ui` and `ariseth-sdk` before the app. `npm run test:ci` runs the specs of the app and both libraries.
+- `package.json` lists `@angular-architects/native-federation@17.1.8`, `es-module-shims@1.10.0` and `ng-packagr@^17.3.0`. After changing these, run `npm install` and commit the regenerated `package-lock.json`, otherwise `npm ci` fails.
+
+Check the sharing end to end. The Native Federation runtime reuses a host bundle only when the remote asks for the same package and version. The host shares the Ariseth libraries from source (a path mapping), while a remote takes them from `dist/` (version `0.1.0`). When a module loads, check the browser network tab: it must not fetch a second `@ariseth/sdk` or `@ariseth/ui` bundle from the module's `/modules/{id}/ui/` URL.

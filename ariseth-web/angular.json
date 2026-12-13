@@ -11,13 +11,30 @@
       "prefix": "app",
       "architect": {
         "build": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "target": "ariseth-web:esbuild:production"
+          },
+          "configurations": {
+            "production": {
+              "target": "ariseth-web:esbuild:production"
+            },
+            "development": {
+              "target": "ariseth-web:esbuild:development",
+              "dev": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "esbuild": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
             "outputPath": "dist/ariseth-web",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
-              "zone.js"
+              "zone.js",
+              "es-module-shims"
             ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
@@ -60,21 +77,33 @@
           "defaultConfiguration": "production"
         },
         "serve": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "target": "ariseth-web:serve-original:development",
+            "rebuildDelay": 0,
+            "dev": true,
+            "port": 4200
+          }
+        },
+        "serve-original": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "ariseth-web:build:production"
+              "buildTarget": "ariseth-web:esbuild:production"
             },
             "development": {
-              "buildTarget": "ariseth-web:build:development"
+              "buildTarget": "ariseth-web:esbuild:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4200
+          }
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "buildTarget": "ariseth-web:build"
+            "buildTarget": "ariseth-web:esbuild"
           }
         },
         "test": {
