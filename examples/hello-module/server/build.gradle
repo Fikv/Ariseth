@@ -1,0 +1,91 @@
+// hello-module backend: standalone Java 21 gRPC server, packaged as ONE fat jar.
+//
+//   ../../../gradlew -p examples/hello-module/server test shadowJar     (from the repo root)
+//   -> examples/hello-module/server/build/libs/hello-module.jar  (run: java -jar hello-module.jar)
+//
+// The .proto files are NOT copied: they are compiled straight from the Ariseth contract in
+// ../../../src/main/proto (ariseth/module/v1). Versions match the Ariseth root build.
+plugins {
+	id 'java'
+	id 'com.google.protobuf' version '0.9.4'
+	id 'com.gradleup.shadow' version '8.3.6'
+}
+
+group = 'fikv.ariseth'
+version = '1.0.0'
+
+ext {
+	grpcVersion = '1.68.1'
+	protobufVersion = '3.25.5'
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation "io.grpc:grpc-netty-shaded:${grpcVersion}"
+	implementation "io.grpc:grpc-protobuf:${grpcVersion}"
+	implementation "io.grpc:grpc-stub:${grpcVersion}"
+	implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
+	implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
+	compileOnly 'javax.annotation:javax.annotation-api:1.3.2'
+
+	testImplementation platform('org.junit:junit-bom:5.11.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testImplementation "io.grpc:grpc-inprocess:${grpcVersion}"
+	testImplementation "io.grpc:grpc-testing:${grpcVersion}"
+}
+
+protobuf {
+	protoc {
+		artifact = "com.google.protobuf:protoc:${protobufVersion}"
+	}
+	plugins {
+		grpc {
+			artifact = "io.grpc:protoc-gen-grpc-java:${grpcVersion}"
+		}
+	}
+	generateProtoTasks {
+		all().each { task ->
+			task.plugins {
+				grpc {}
+			}
+		}
+	}
+}
+
+sourceSets {
+	main {
+		proto {
+			// The Ariseth contract, compiled in place (never copied).
+			srcDir '../../../src/main/proto'
+		}
+	}
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+// The plain build/libs/hello-module-1.0.0.jar (no dependencies) is not a deliverable;
+// only the shadow jar below is copied into the package.
+shadowJar {
+	archiveFileName = 'hello-module.jar'
+	// grpc-netty-shaded registers its transport via META-INF/services: keep them merged.
+	mergeServiceFiles()
+	manifest {
+		attributes 'Main-Class': 'fikv.ariseth.hello.HelloModuleMain'
+	}
+}
+
+tasks.named('assemble') {
+	dependsOn tasks.named('shadowJar')
+}
