@@ -1,0 +1,12 @@
+# Build output of build.sh and the two sub-builds
+dist/
+build/
+.gradle/
+node_modules/
+.angular/
+
+# Never commit keys or licenses issued from them
+*.pem
+*.key
+*.lic
+.dev-keys/

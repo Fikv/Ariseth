@@ -1,0 +1,10 @@
+// Standalone build: this file stops Gradle from walking up to the Ariseth root settings.gradle.
+// Build with the root wrapper:  ../../../gradlew -p examples/hello-module/server shadowJar
+pluginManagement {
+	repositories {
+		gradlePluginPortal()
+		mavenCentral()
+	}
+}
+
+rootProject.name = 'hello-module'

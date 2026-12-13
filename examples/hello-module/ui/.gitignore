@@ -1,0 +1,6 @@
+# The repo root .gitignore ignores *.js; the federation config must still be tracked.
+!federation.config.js
+
+dist/
+node_modules/
+.angular/

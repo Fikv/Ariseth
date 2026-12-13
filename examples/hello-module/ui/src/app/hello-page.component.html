@@ -1,0 +1,26 @@
+<section class="hello">
+  <ariseth-card>
+    <h1 class="title">{{ t().title }}</h1>
+    <p class="sub">{{ t().sub }}</p>
+
+    <ariseth-stat [label]="t().calls" [value]="calls()"></ariseth-stat>
+
+    <div class="actions">
+      <ariseth-button type="button" [disabled]="busy()" (click)="greet()">{{ t().greet }}</ariseth-button>
+      <ariseth-button type="button" [disabled]="busy()" (click)="createTask()">{{ t().task }}</ariseth-button>
+    </div>
+
+    @if (helloText()) {
+      <div class="result">
+        <span class="label">{{ t().hello }}</span>
+        <p data-testid="hello-result">{{ helloText() }}</p>
+      </div>
+    }
+    @if (taskText()) {
+      <div class="result">
+        <span class="label">{{ t().created }}</span>
+        <p data-testid="task-result">{{ taskText() }}</p>
+      </div>
+    }
+  </ariseth-card>
+</section>
