@@ -81,6 +81,8 @@ public final class HelloModuleService extends ModuleServiceGrpc.ModuleServiceImp
 					"error", e.getStatus().getCode().name(),
 					"message", description == null ? "" : description));
 		} catch (RuntimeException e) {
+			// stderr ends up in the Ariseth log as "[module hello] ...". Never print headers or tokens.
+			System.err.println("[hello] Handle " + request.getMethod() + " " + request.getPath() + " failed: " + e);
 			response = json(500, Map.of("error", "internal"));
 		}
 		out.onNext(response);

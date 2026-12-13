@@ -75,7 +75,7 @@ Each RPC needs a capability you declared in `capabilities`: `tasks.create` for `
 | `GET /api/modules/hello/badges` | `{"greetings": 1}`, the value of the sidebar badge key `greetings` |
 | anything else | `404` JSON |
 
-A `CoreService` error is mapped to HTTP: `PERMISSION_DENIED` → 403, `UNAUTHENTICATED` → 401, `INVALID_ARGUMENT` → 400, unavailable → 503. `Subscribe` emits a single event and completes.
+A `CoreService` error is mapped to HTTP: `PERMISSION_DENIED` → 403, `UNAUTHENTICATED` → 401, `INVALID_ARGUMENT` → 400, `NOT_FOUND` → 404, `UNAVAILABLE` / `DEADLINE_EXCEEDED` → 503, anything else → 502. Unexpected exceptions return 500 and print one `[hello] Handle … failed` line on stderr. Ariseth logs it under `[module hello]`. `Subscribe` emits a single event and completes.
 
 UI: `./Page` is a card with a stat and two buttons. **Say hello** shows the `/hello` response, and **Create task** shows the created task. `./DashboardCard` is a card with a stat of the `/badges` value. `./DayContext` shows the selected date.
 
