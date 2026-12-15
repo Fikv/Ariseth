@@ -77,3 +77,9 @@ backups/
 private.pem
 *-private.pem
 *.key
+
+# Agent scratch files (Seraph/Cursor handoffs)
+.seraph-handoff*
+.seraph-tester-note*
+HANDOFF*.md
+/package-lock.json

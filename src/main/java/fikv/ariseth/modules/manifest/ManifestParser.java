@@ -115,7 +115,7 @@ public final class ManifestParser {
 		List<NavEntry> nav = nav(m.get("nav"), id);
 		List<Slot> slots = slots(m.get("slots"));
 
-		if (!nav.isEmpty() && slots.stream().noneMatch(s -> s.type() == SlotType.PAGE)) {
+		if (!nav.isEmpty() && slots.stream().noneMatch(slot -> slot.type() == SlotType.PAGE)) {
 			throw new ManifestException("nav requires a 'page' slot");
 		}
 

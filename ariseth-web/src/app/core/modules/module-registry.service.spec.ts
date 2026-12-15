@@ -38,7 +38,7 @@ describe('ModuleRegistryService', () => {
     expect(hello.remoteEntry).toBe(`${API_ORIGIN}/modules/hello/ui/t/TICKET/remoteEntry.json`);
     expect(hello.nav.length).toBe(2);
     expect(service.slots('dashboard-card').map(s => s.slot.exposed)).toEqual(['./DashboardCard']);
-    expect(service.slots('settings-section')).toEqual([]);
+    expect(service.slots('settings-section').map(s => s.slot.exposed)).toEqual(['./Settings']);
     expect(service.badge('hello', 'greetings')).toBe(2);
   });
 

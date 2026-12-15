@@ -3,7 +3,7 @@
 // in the manifest. They come from GET /api/modules at runtime and load through REMOTE_LOADER
 // (loadRemoteModule with an explicit remoteEntry URL).
 // The server render (main.server.ts) bootstraps directly and never loads remotes.
-import { initFederation } from '@angular-architects/native-federation';
+import { initFederation } from '@softarc/native-federation-runtime';
 
 initFederation('assets/federation.manifest.json')
   .catch((err) => console.error(err))

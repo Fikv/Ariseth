@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { loadRemoteModule } from '@angular-architects/native-federation';
+import { loadRemoteModule } from '@softarc/native-federation-runtime';
 
 /**
  * Loads one exposed entry of a module's federation remote and returns its ES module namespace.
