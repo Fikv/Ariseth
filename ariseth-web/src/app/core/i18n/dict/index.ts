@@ -11,10 +11,11 @@ import { dialDict } from './dial';
 import { notesDict } from './notes';
 import { financeDict } from './finance';
 import { journalDict } from './journal';
+import { modulesDict } from './modules';
 
 export type { Dict, DictPair, Lang } from './types';
 
-const ALL: DictPair[] = [commonDict, shellDict, homeDict, tasksDict, habitsDict, plannerDict, authDict, settingsDict, dialDict, notesDict, financeDict, journalDict];
+const ALL: DictPair[] = [commonDict, shellDict, homeDict, tasksDict, habitsDict, plannerDict, authDict, settingsDict, dialDict, notesDict, financeDict, journalDict, modulesDict];
 
 export const DICTIONARIES: Record<Lang, Dict> = {
   en: Object.assign({}, ...ALL.map(d => d.en)),

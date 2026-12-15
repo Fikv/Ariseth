@@ -292,6 +292,9 @@
           </div>
         </div>
       </section>
+
+      <!-- module day-context widgets for the selected day (renders nothing without modules) -->
+      <app-module-slot type="day-context" [date]="selected()"></app-module-slot>
     </main>
 
     <!-- ================= right: chart + recent ================= -->

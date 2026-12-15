@@ -1,0 +1,72 @@
+// Ariseth module contract, v1: the service Ariseth exposes to module backends.
+// Docs: docs/modules/rpc.md and docs/modules/security-model.md.
+//
+// Listens on 127.0.0.1 only, at the address in the child's ARISETH_CORE_ADDR env var.
+//
+// Required call metadata:
+//   x-ariseth-module-token  on EVERY call. Value = the ARISETH_MODULE_TOKEN env var the
+//                           module was spawned with. Identifies the calling module.
+//   x-ariseth-call-token    on user-scoped calls (all RPCs below). Value =
+//                           UserContext.call_token of the Handle (or Subscribe) request
+//                           currently being served. The acting user is resolved from this
+//                           token only; a module can never name a user id itself.
+//
+// Each RPC requires a capability declared in module.yaml (and therefore granted):
+//   CreateTask      -> tasks.create
+//   GetUserProfile  -> user.profile.read
+// Errors: UNAUTHENTICATED (missing/invalid module token or call token),
+//         PERMISSION_DENIED (capability not granted), INVALID_ARGUMENT (bad input).
+syntax = "proto3";
+
+package ariseth.module.v1;
+
+option java_multiple_files = true;
+option java_package = "fikv.ariseth.modules.proto.v1";
+option java_outer_classname = "CoreServiceProto";
+
+// Mirrors the core TaskRequestDTO. Dates are "YYYY-MM-DD"; date-times are local
+// ISO-8601 "YYYY-MM-DDTHH:MM[:SS]" in the user's time zone.
+message CreateTaskRequest {
+  string title = 1;
+  optional string description = 2;
+  // Same values as the REST API: "todo" | "progress" | "done"; default "todo".
+  optional string status = 3;
+  // "low" | "medium" | "high"; default "medium".
+  optional string priority = 4;
+  optional string tag = 5;
+  optional string due_date = 6;
+  optional int32 sort_order = 7;
+  optional string starts_at = 8;
+  optional string ends_at = 9;
+  optional int64 category_id = 10;
+}
+
+message TaskInfo {
+  int64 id = 1;
+  string title = 2;
+  // "todo" | "progress" | "done"
+  string status = 3;
+  // "YYYY-MM-DD" or empty when the task has no due date.
+  string due_date = 4;
+  // 0 when the task has no category.
+  int64 category_id = 5;
+}
+
+message GetUserProfileRequest {}
+
+message UserProfile {
+  int64 user_id = 1;
+  string login = 2;
+  string email = 3;
+  // ISO-8601 instant, e.g. "2026-01-31T10:15:30Z".
+  string created_at = 4;
+  string locale = 5;
+  string timezone = 6;
+}
+
+service CoreService {
+  // Capability: tasks.create. Creates a task owned by the call-token user.
+  rpc CreateTask(CreateTaskRequest) returns (TaskInfo);
+  // Capability: user.profile.read. Read-only profile of the call-token user.
+  rpc GetUserProfile(GetUserProfileRequest) returns (UserProfile);
+}

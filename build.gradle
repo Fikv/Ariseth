@@ -1,12 +1,20 @@
+import org.apache.tools.ant.filters.ReplaceTokens
+
 plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.4.5'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id 'org.liquibase.gradle' version '2.1.1'
+	id 'com.google.protobuf' version '0.9.4'
 }
 
 group = 'fikv'
 version = '0.0.1-SNAPSHOT'
+
+ext {
+	grpcVersion = '1.68.1'
+	protobufVersion = '3.25.5'
+}
 
 java {
 	toolchain {
@@ -16,6 +24,17 @@ java {
 
 repositories {
 	mavenCentral()
+}
+
+// Dev-only tooling (module dev keypair + dev license). Separate source set so it never lands in bootJar.
+sourceSets {
+	tools {
+		java {
+			srcDir 'src/tools/java'
+		}
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
 }
 
 dependencies {
@@ -31,15 +50,53 @@ dependencies {
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.13.0")
 	runtimeOnly 'org.postgresql:postgresql'
+
+	// Module host: gRPC contract (stubs generated from src/main/proto, no manual protoc)
+	implementation "io.grpc:grpc-netty-shaded:${grpcVersion}"
+	implementation "io.grpc:grpc-protobuf:${grpcVersion}"
+	implementation "io.grpc:grpc-stub:${grpcVersion}"
+	implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
+	compileOnly 'javax.annotation:javax.annotation-api:1.3.2'
+
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.security:spring-security-test'
 	testImplementation 'org.testcontainers:postgresql'
 	testImplementation 'org.testcontainers:junit-jupiter'
+	testImplementation "io.grpc:grpc-inprocess:${grpcVersion}"
+	testImplementation "io.grpc:grpc-testing:${grpcVersion}"
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	implementation("javax.validation:validation-api:2.0.1.Final")
 	implementation("org.mapstruct:mapstruct:1.5.5.Final")
 	annotationProcessor("org.mapstruct:mapstruct-processor:1.5.5.Final")
 	testAnnotationProcessor("org.mapstruct:mapstruct-processor:1.5.5.Final")
+}
+
+protobuf {
+	protoc {
+		artifact = "com.google.protobuf:protoc:${protobufVersion}"
+	}
+	plugins {
+		grpc {
+			artifact = "io.grpc:protoc-gen-grpc-java:${grpcVersion}"
+		}
+	}
+	generateProtoTasks {
+		all().each { task ->
+			task.plugins {
+				grpc {}
+			}
+		}
+	}
+}
+
+// ariseth.version comes from Gradle `version` (token @arisethVersion@ in application.properties).
+// ReplaceTokens rather than expand() so the ${ENV:default} placeholders stay untouched.
+processResources {
+	inputs.property('arisethVersion', project.version.toString())
+	filteringCharset = 'UTF-8'
+	filesMatching('application.properties') {
+		filter(ReplaceTokens, tokens: [arisethVersion: project.version.toString()])
+	}
 }
 
 liquibase {
@@ -55,4 +112,33 @@ liquibase {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+// ---------------------------------------------------------------------------
+// Module dev tooling (docs/modules/license-format.md). .dev-keys/ is git-ignored.
+// ---------------------------------------------------------------------------
+def devKeysDir = file('.dev-keys')
+
+tasks.register('modulesDevKeygen', JavaExec) {
+	group = 'ariseth modules'
+	description = 'Generates an Ed25519 dev keypair into .dev-keys/ (-Pforce to overwrite).'
+	classpath = sourceSets.tools.runtimeClasspath
+	mainClass = 'fikv.ariseth.tools.DevKeygen'
+	workingDir = projectDir
+	args = ['--keys', devKeysDir.absolutePath, '--force', project.hasProperty('force') ? 'true' : 'false']
+}
+
+tasks.register('modulesDevLicense', JavaExec) {
+	group = 'ariseth modules'
+	description = 'Issues a dev license: -Pcustomer= -Pfeatures=a,b -Pexpires=YYYY-MM-DD|ISO [-PinstanceId=] -Pout=path'
+	classpath = sourceSets.tools.runtimeClasspath
+	mainClass = 'fikv.ariseth.tools.DevLicense'
+	workingDir = projectDir
+	def cli = ['--keys', devKeysDir.absolutePath]
+	['customer', 'features', 'expires', 'instanceId', 'out'].each { p ->
+		if (project.hasProperty(p)) {
+			cli += ['--' + p, project.property(p).toString()]
+		}
+	}
+	args = cli
 }

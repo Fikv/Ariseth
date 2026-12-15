@@ -55,8 +55,15 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Author libraries first: module remotes consume their dist/ output (examples/hello-module/ui).
+      - name: Build @ariseth/ui
+        run: npx ng build ariseth-ui
+
+      - name: Build @ariseth/sdk
+        run: npx ng build ariseth-sdk
+
       - name: Build
-        run: npx ng build
+        run: npx ng build ariseth-web
 
       - name: Test
         run: |

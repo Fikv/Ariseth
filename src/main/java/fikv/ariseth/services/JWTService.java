@@ -2,6 +2,7 @@ package fikv.ariseth.services;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -73,6 +74,52 @@ public class JWTService {
             throw new IllegalArgumentException("OAuth state expired");
         }
         return claims.getSubject();
+    }
+
+    /** Claim naming what a purpose-scoped token may be used for; session tokens never carry it. */
+    public static final String PURPOSE_CLAIM = "purpose";
+    public static final String MODULE_UI_PURPOSE = "module_ui";
+    public static final String MODULE_CLAIM = "mod";
+
+    /**
+     * Module UI ticket (docs/modules/security-model.md): purpose=module_ui, sub=login, mod=module id,
+     * expiring at {@code expiresAt}. Only accepted on /modules/**, never as a session token.
+     */
+    public String generateModuleTicket(String login, String moduleId, Date expiresAt) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(PURPOSE_CLAIM, MODULE_UI_PURPOSE);
+        claims.put(MODULE_CLAIM, moduleId);
+        return Jwts.builder()
+                .claims()
+                .add(claims)
+                .subject(login)
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(expiresAt)
+                .and()
+                .signWith(getKey())
+                .compact();
+    }
+
+    /** Verified claims of any token signed with our key; throws JwtException when invalid or expired. */
+    public Claims parseVerifiedClaims(String token) {
+        return extractAllClaims(token);
+    }
+
+    /**
+     * Subject of a session token. Purpose-scoped tokens (module UI tickets, OAuth state) are rejected so
+     * they can never authenticate /api/** requests.
+     */
+    public String extractSessionUserName(String token) {
+        Claims claims = extractAllClaims(token);
+        if (claims.get(PURPOSE_CLAIM) != null) {
+            throw new UnsupportedJwtException("Purpose-scoped token is not a session token");
+        }
+        return claims.getSubject();
+    }
+
+    /** Expiry of a valid token; throws JwtException when invalid or expired. */
+    public Date extractExpirationDate(String token) {
+        return extractExpiration(token);
     }
 
     private SecretKey getKey() {

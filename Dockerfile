@@ -15,9 +15,12 @@ RUN --mount=type=cache,target=/home/gradle/.gradle/caches \
 FROM eclipse-temurin:21-jre AS runtime
 WORKDIR /app
 
+# /opt/ariseth/modules: module packages (docs/modules/), usually a read-only bind mount.
+# Module backends run as `java -jar` with this image's JRE 21, as the spring user.
 RUN groupadd --system spring \
  && useradd --system --gid spring --home /app spring \
- && chown -R spring:spring /app
+ && mkdir -p /opt/ariseth/modules \
+ && chown -R spring:spring /app /opt/ariseth/modules
 USER spring
 
 COPY --from=build --chown=spring:spring /workspace/build/libs/*.jar /app/app.jar

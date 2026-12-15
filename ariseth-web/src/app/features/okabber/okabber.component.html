@@ -281,6 +281,9 @@
         <app-note-links [date]="anchorKey()" (countChange)="onDayNotesChange($event)" />
       </section>
 
+      <!-- module day-context widgets for the anchor day (renders nothing without modules) -->
+      <app-module-slot type="day-context" [date]="anchorKey()"></app-module-slot>
+
       <section class="card card--pad side__card" aria-labelledby="catfilter-title">
         <h2 id="catfilter-title" class="title-md">{{ 'cat.label' | t }}</h2>
         <app-category-filter [value]="categoryFilter()" (valueChange)="categoryFilter.set($event)" />

@@ -38,7 +38,7 @@ public class JwtFilter extends OncePerRequestFilter {
         if(authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
             try {
-                username = jwtService.extractUserName(token);
+                username = jwtService.extractSessionUserName(token);
             } catch (JwtException | IllegalArgumentException e) {
                 if (isPublic(request)) {
                     filterChain.doFilter(request, response);
@@ -69,7 +69,9 @@ public class JwtFilter extends OncePerRequestFilter {
 
     private static boolean isPublic(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return path.equals("/api/v1/users/login")
+        // /modules/** authenticates with a ticket in the path (ModuleUiController), never with the Bearer header
+        return path.startsWith("/modules/")
+                || path.equals("/api/v1/users/login")
                 || path.equals("/api/v1/users/register")
                 || path.equals("/api/v1/integrations/dropbox/callback");
     }
