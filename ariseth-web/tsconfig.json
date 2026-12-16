@@ -21,7 +21,15 @@
     "lib": [
       "ES2022",
       "dom"
-    ]
+    ],
+    "paths": {
+      "@ariseth/sdk": [
+        "./projects/ariseth-sdk/src/public-api.ts"
+      ],
+      "@ariseth/ui": [
+        "./projects/ariseth-ui/src/public-api.ts"
+      ]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

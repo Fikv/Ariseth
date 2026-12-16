@@ -11,13 +11,30 @@
       "prefix": "app",
       "architect": {
         "build": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "target": "ariseth-web:esbuild:production"
+          },
+          "configurations": {
+            "production": {
+              "target": "ariseth-web:esbuild:production"
+            },
+            "development": {
+              "target": "ariseth-web:esbuild:development",
+              "dev": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "esbuild": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
             "outputPath": "dist/ariseth-web",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
-              "zone.js"
+              "zone.js",
+              "es-module-shims"
             ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
@@ -60,21 +77,33 @@
           "defaultConfiguration": "production"
         },
         "serve": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "target": "ariseth-web:serve-original:development",
+            "rebuildDelay": 0,
+            "dev": true,
+            "port": 4200
+          }
+        },
+        "serve-original": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "ariseth-web:build:production"
+              "buildTarget": "ariseth-web:esbuild:production"
             },
             "development": {
-              "buildTarget": "ariseth-web:build:development"
+              "buildTarget": "ariseth-web:esbuild:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4200
+          }
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "buildTarget": "ariseth-web:build"
+            "buildTarget": "ariseth-web:esbuild"
           }
         },
         "test": {
@@ -95,6 +124,74 @@
               "src/styles.css"
             ],
             "scripts": []
+          }
+        }
+      }
+    },
+    "ariseth-sdk": {
+      "projectType": "library",
+      "root": "projects/ariseth-sdk",
+      "sourceRoot": "projects/ariseth-sdk/src",
+      "prefix": "ariseth",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:ng-packagr",
+          "options": {
+            "project": "projects/ariseth-sdk/ng-package.json"
+          },
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ariseth-sdk/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ariseth-sdk/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular-devkit/build-angular:karma",
+          "options": {
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
+            ],
+            "tsConfig": "projects/ariseth-sdk/tsconfig.spec.json",
+            "karmaConfig": "karma.conf.cjs"
+          }
+        }
+      }
+    },
+    "ariseth-ui": {
+      "projectType": "library",
+      "root": "projects/ariseth-ui",
+      "sourceRoot": "projects/ariseth-ui/src",
+      "prefix": "ariseth",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:ng-packagr",
+          "options": {
+            "project": "projects/ariseth-ui/ng-package.json"
+          },
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ariseth-ui/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ariseth-ui/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular-devkit/build-angular:karma",
+          "options": {
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
+            ],
+            "tsConfig": "projects/ariseth-ui/tsconfig.spec.json",
+            "karmaConfig": "karma.conf.cjs"
           }
         }
       }

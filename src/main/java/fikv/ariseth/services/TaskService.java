@@ -67,7 +67,14 @@ public class TaskService {
 	}
 
 	public TaskResponse create(TaskRequestDTO req) {
-		User user = currentUserService.requireUser();
+		return create(currentUserService.requireUser(), req);
+	}
+
+	/**
+	 * Creates a task owned by {@code user} without touching the security context. Used by module CoreService
+	 * calls (fikv.ariseth.modules.core), where the acting user comes from a gateway call token.
+	 */
+	public TaskResponse create(User user, TaskRequestDTO req) {
 		String title = requireTitle(req.title());
 		LocalDate due = req.dueDate() != null ? req.dueDate() : LocalDate.now();
 		DayPlanner plan = ensureDayPlan(user, due);

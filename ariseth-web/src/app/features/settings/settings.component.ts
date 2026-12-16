@@ -31,6 +31,7 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { ModuleSlotComponent } from '../../core/modules/module-slot.component';
 import { AccentService } from '../../core/theme/accent.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { AccentPickerComponent } from '../../shared/accent-picker/accent-picker.component';
@@ -71,6 +72,7 @@ const DEFAULT_NOTIFY: NotificationPrefs = {
   selector: 'app-settings',
   standalone: true,
   imports: [
+    ModuleSlotComponent,
     PageHeaderComponent,
     TaskCategoriesSettingsComponent,
     AccentPickerComponent,

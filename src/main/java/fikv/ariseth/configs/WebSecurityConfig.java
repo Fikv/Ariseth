@@ -43,6 +43,9 @@ public class WebSecurityConfig {
 								"/api/v1/integrations/dropbox/callback",
 								"/error"
 						).permitAll()
+						// module UI files: authorized by the signed ticket in the path (ModuleUiController),
+						// because federation loads them with fetch()/import() that cannot send a Bearer header
+						.requestMatchers("/modules/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .httpBasic(AbstractHttpConfigurer::disable)

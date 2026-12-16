@@ -4,8 +4,10 @@ import {
   DestroyRef,
   HostListener,
   computed,
+  effect,
   inject,
-  signal
+  signal,
+  untracked
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,6 +23,8 @@ import { Subscription, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { ModuleSlotComponent } from '../../core/modules/module-slot.component';
+import { ArisethHostService } from '../../core/modules/ariseth-host.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { FinanceService, Transaction, formatAmount, isoDate } from '../finance/finance.service';
 import { asConflict } from '../notes/note-edit/note-edit.model';
@@ -99,6 +103,7 @@ function draftFrom(e: JournalEntry): Draft {
   selector: 'app-journal',
   standalone: true,
   imports: [
+    ModuleSlotComponent,
     PageHeaderComponent,
     NoteReaderComponent,
     RouterLink,
@@ -284,6 +289,14 @@ export class JournalComponent {
       .pipe(catchError(() => of([] as TaskDto[])), takeUntilDestroyed(this.destroyRef))
       .subscribe(list => this.allTasks.set(list));
     this.destroyRef.onDestroy(() => this.flush());
+
+    // Shell-wide selected date for module widgets (@ariseth/sdk ArisethContext.selectedDate).
+    const arisethHost = inject(ArisethHostService);
+    effect(() => {
+      const day = this.selected();
+      untracked(() => arisethHost.setSelectedDate(day));
+    }, { allowSignalWrites: true });
+    this.destroyRef.onDestroy(() => arisethHost.setSelectedDate(null));
   }
 
   // ---- navigation -------------------------------------------------------

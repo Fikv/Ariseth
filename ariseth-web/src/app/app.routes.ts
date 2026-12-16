@@ -12,6 +12,7 @@ import { ComingSoonComponent } from './features/coming-soon/coming-soon.componen
 import { NotesComponent, notesCanDeactivate } from './features/notes/notes.component';
 import { FinanceComponent } from './features/finance/finance.component';
 import { JournalComponent } from './features/journal/journal.component';
+import { MODULE_FALLBACK_ROUTE, MODULE_HOST_ROUTE } from './core/modules/module-routes.service';
 
 export const routes: Routes = [
   {
@@ -23,6 +24,8 @@ export const routes: Routes = [
     path: '',
     component: AppShellComponent,
     canActivate: [authGuard],
+    // Module routes (`m/<id>`) are added in front of these children at runtime by ModuleRoutesService.
+    data: { [MODULE_HOST_ROUTE]: true },
     children: [
       { path: 'home', component: HomeComponent, title: 'Home · Ariseth' },
       { path: 'planner', component: OkabberComponent, title: 'Planner · Ariseth' },
@@ -34,6 +37,7 @@ export const routes: Routes = [
       { path: 'goals', component: ComingSoonComponent, data: { titleKey: 'nav.goals' }, title: 'Goals · Ariseth' },
       { path: 'journal', component: JournalComponent, title: 'Journal · Ariseth' },
       { path: 'support', component: ComingSoonComponent, data: { titleKey: 'nav.support' }, title: 'Support · Ariseth' },
+      MODULE_FALLBACK_ROUTE,
       { path: 'dashboard', redirectTo: 'home', pathMatch: 'full' },
       { path: 'okabber', redirectTo: 'planner', pathMatch: 'full' },
       { path: '', redirectTo: 'home', pathMatch: 'full' }

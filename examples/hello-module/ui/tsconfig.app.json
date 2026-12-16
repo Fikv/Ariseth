@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/out-tsc/app",
+    "types": []
+  },
+  "files": [
+    "src/main.ts",
+    "src/app/page.routes.ts",
+    "src/app/dashboard-card.component.ts",
+    "src/app/day-context.component.ts"
+  ],
+  "include": ["src/**/*.d.ts"]
+}

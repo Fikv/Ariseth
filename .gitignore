@@ -71,3 +71,15 @@ pnpm-debug.log*
 /.env
 .env
 backups/
+
+# Module dev keys / licenses tooling: never commit private keys
+.dev-keys/
+private.pem
+*-private.pem
+*.key
+
+# Agent scratch files (Seraph/Cursor handoffs)
+.seraph-handoff*
+.seraph-tester-note*
+HANDOFF*.md
+/package-lock.json
